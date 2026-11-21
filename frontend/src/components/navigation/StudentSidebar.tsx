@@ -3,6 +3,7 @@ import { Link, NavLink } from "react-router-dom";
 
 import {
   BookOpen,
+  ChartNoAxesCombined,
   ClipboardList,
   Box,
   Gamepad2,
@@ -56,6 +57,7 @@ const navigationItems = [
   },
   { label: "Trò chơi Địa lí", path: "/student/games", icon: Gamepad2 },
   { label: "Phòng lab 3D", path: "/student/3d-lab", icon: Box },
+  { label: "Thực hành biểu đồ", path: "/student/practical-lab", icon: ChartNoAxesCombined },
 ];
 
 export function StudentSidebar({ isOpen, isDesktop, onClose }: StudentSidebarProps) {

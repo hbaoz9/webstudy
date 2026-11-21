@@ -136,9 +136,9 @@ export function Fallback2DDiagram({
           aria-label="Sơ đồ tương tác mảng kiến tạo và núi lửa"
         >
           {/* Quyển mềm Manti */}
-          <rect x="40" y="245" width="620" height="135" rx="16" fill="#c2410c" />
+          <rect x="40" y="245" width="620" height="135" rx="16" fill="#705a51" />
           <text x="350" y="355" textAnchor="middle" fill="#ffedd5" fontSize="15" fontWeight="bold">
-            QUYỂN MỀM (MANTI TRÊN) — DÒNG ĐỐI LƯU NHIỆT
+            MANTI NÓNG, CHỦ YẾU LÀ ĐÁ RẮN BIẾN DẠNG CHẬM
           </text>
 
           {tectonicMode === "convergent" && (
@@ -151,9 +151,8 @@ export function Fallback2DDiagram({
                 d="M275 185 L380 120 L445 70 L505 130 L660 135 L660 245 L275 245 Z"
                 fill="#15803d"
               />
-              {/* Buồng magma phun trào */}
-              <path d="M435 280 L445 70" stroke="#ef4444" strokeWidth="12" strokeLinecap="round" />
-              <circle cx="445" cy="60" r="18" fill="#ef4444" />
+              {/* Localized melt can rise above the descending slab; eruption is not inevitable. */}
+              <path d="M435 265 L445 90" stroke="#ee9e64" strokeWidth="5" strokeDasharray="6 7" strokeLinecap="round" />
               <text x="350" y="38" textAnchor="middle" fill="#fde047" fontSize="16" fontWeight="bold">
                 Ranh giới Hội tụ: Mảng đại dương hút chìm tạo vực sâu &amp; núi lửa lục địa
               </text>
@@ -164,7 +163,7 @@ export function Fallback2DDiagram({
             <>
               <rect x="40" y="160" width="275" height="85" fill="#475569" />
               <rect x="385" y="160" width="275" height="85" fill="#475569" />
-              <path d="M350 290 L350 145" stroke="#ef4444" strokeWidth="18" strokeLinecap="round" />
+              <path d="M350 280 L350 155" stroke="#ee9e64" strokeWidth="8" strokeDasharray="8 6" strokeLinecap="round" />
               <text x="350" y="45" textAnchor="middle" fill="#fde047" fontSize="16" fontWeight="bold">
                 Ranh giới Phân kì: Hai mảng tách xa nhau, magma dâng lên tạo sống núi ngầm
               </text>
@@ -200,19 +199,19 @@ export function Fallback2DDiagram({
           <rect x="70" y="324" width="560" height="74" rx="8" fill="#0284c7" stroke="#38bdf8" />
 
           <text x="95" y="58" fill="#fde047" fontSize="15" fontWeight="bold">
-            5. Tầng ngoài (&gt; 800 km) • Vệ tinh nhân tạo
+            5. Tầng ngoài (trên ~600 km) • Chuyển tiếp ra không gian
           </text>
           <text x="95" y="132" fill="#e9d5ff" fontSize="15" fontWeight="bold">
-            4. Tầng nhiệt / Ion (80 – 800 km) • Phản xạ sóng vô tuyến &amp; Cực quang
+            4. Tầng nhiệt (~85–600 km) • Cực quang, không khí rất loãng
           </text>
           <text x="95" y="208" fill="#bae6fd" fontSize="15" fontWeight="bold">
-            3. Tầng giữa (50 – 80 km) • Lạnh tới -90°C, đốt cháy thiên thạch
+            3. Tầng giữa (~50–85 km) • Nhiệt độ thường giảm theo độ cao
           </text>
           <text x="95" y="285" fill="#a7f3d0" fontSize="15" fontWeight="bold">
-            2. Tầng bình lưu (16 – 50 km) • Lớp Ôdôn (22–25 km) ngăn tia UV
+            2. Tầng bình lưu (~12–50 km) • Ôdôn hấp thụ tia UV
           </text>
           <text x="95" y="366" fill="#ffffff" fontSize="15" fontWeight="bold">
-            1. Tầng đối lưu (0 – 16 km) • 80% không khí, mây mưa, giảm 0,6°C/100m
+            1. Tầng đối lưu (đỉnh thay đổi) • Thời tiết, nhiệt độ thường giảm
           </text>
         </svg>
       )}

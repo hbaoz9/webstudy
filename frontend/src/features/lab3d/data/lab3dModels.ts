@@ -162,7 +162,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
       "Lưu ý mô phỏng khoa học (Mô phỏng không theo tỉ lệ thực tế): Trong thực tế, Vỏ Trái Đất rất mỏng (5–70 km, chưa tới 1,1% bán kính 6.371 km). Mô hình phóng đại tỉ lệ độ dày lớp Vỏ để học sinh có thể nhìn thấy và bấm chọn trực tiếp trên mặt cắt 3D.",
     keyTakeaways: [
       "Vỏ Trái Đất là lớp ngoài cùng rắn chắc nhưng rất mỏng (5 km ở đại dương đến 70 km ở núi cao lục địa), gồm đá trầm tích, granit và bazan.",
-      "Lớp Manti (đến độ sâu 2.900 km) chiếm hơn 80% thể tích và 68% khối lượng Trái Đất; phần Manti trên có quyển mềm quánh dẻo.",
+      "Lớp Manti là đá rắn nóng, có thể biến dạng và chảy rất chậm theo thời gian địa chất; không phải biển magma lỏng. Nó kéo dài đến độ sâu khoảng 2.900 km.",
       "Nhân Trái Đất (2.900–6.371 km) gồm Nhân ngoài ở trạng thái lỏng và Nhân trong ở trạng thái rắn (nén chặt bởi áp suất cực lớn), thành phần chủ yếu là Sắt (Fe) và Niken (Ni).",
       "Càng vào sâu trong lòng Trái Đất, nhiệt độ và áp suất càng tăng cao (tại tâm đạt khoảng 5.000°C).",
     ],
@@ -189,7 +189,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
             label: "Nhân ngoài ở trạng thái lỏng (sinh ra từ trường), còn Nhân trong lại ở trạng thái rắn đặc do áp suất nén cực đại tại tâm Trái Đất.",
             isCorrect: true,
             feedback:
-              "Chính xác! Dù nhiệt độ tại Nhân trong đạt ~5.000°C, áp suất khổng lồ (hơn 3,6 triệu atm) ép chặt các nguyên tử Sắt – Niken khiến chúng không thể hóa lỏng.",
+              "Chính xác! Nhân ngoài lỏng, còn nhân trong rắn vì trạng thái phụ thuộc đồng thời vào nhiệt độ và áp suất rất lớn ở tâm Trái Đất.",
           },
           {
             id: "pred-layers-b",
@@ -243,8 +243,8 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
         summary:
           "Phần trên cùng của Manti gắn với vỏ tạo thành Thạch quyển; bên dưới là quyển mềm ở trạng thái quánh dẻo.",
         details: [
-          "Sự chênh lệch nhiệt độ tạo ra các dòng đối lưu vật chất trong quyển mềm.",
-          "Đây chính là nguồn động lực làm dịch chuyển các mảng kiến tạo trên bề mặt Trái Đất.",
+          "Đá ở quyển mềm vẫn chủ yếu ở trạng thái rắn nhưng có thể biến dạng rất chậm.",
+          "Chuyển động mảng liên quan đến nhiều lực, gồm lực kéo của mảng hút chìm và lực đẩy ở sống núi; đối lưu Manti góp phần vào hệ thống này.",
         ],
         colorHex: "#f97316",
         svgPos: { x: 68, y: 36 },
@@ -309,8 +309,8 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
     scientificSimulationNote:
       "Lưu ý mô phỏng khoa học (Mô phỏng không theo tỉ lệ thực tế): Tốc độ dịch chuyển thực tế của các mảng kiến tạo chỉ từ 1–10 cm/năm. Mô hình giản lược hóa mặt cắt địa chất và thể hiện đúng chiều vận động một chiều của mảng (không lắc qua lại sai bản chất vật lí).",
     keyTakeaways: [
-      "Thạch quyển gồm các mảng kiến tạo lớn nhỏ nổi trên quyển mềm và dịch chuyển do dòng đối lưu nhiệt trong Manti.",
-      "Tiếp xúc hội tụ (xô vào nhau): Mảng đại dương nặng hơn bị hút chìm liên tục dưới mảng lục địa, tạo vực biển sâu, dãy núi uốn nếp và cung núi lửa phun trào.",
+      "Các mảng thạch quyển chuyển động rất chậm trên quyển mềm; lực kéo của mảng hút chìm, lực đẩy sống núi và chuyển động Manti cùng tham gia.",
+      "Hội tụ đại dương–lục địa có thể tạo rãnh sâu và cung núi lửa do hút chìm; hai mảng lục địa va chạm thường làm nâng núi, không phải cùng cơ chế núi lửa.",
       "Tiếp xúc phân kì (tách xa nhau): Hai mảng tách giãn về hai phía, magma từ Manti dâng lên kết tinh tạo vỏ đại dương mới và sống núi ngầm.",
       "Tiếp xúc trượt ngang: Hai mảng trượt ngược chiều dọc đứt gãy kiến tạo, tích tụ biến dạng đàn hồi và giải phóng đột ngột gây động đất.",
     ],
@@ -328,7 +328,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
         id: "activity-plate-tectonics-1",
         title: "Thí nghiệm 3: So sánh hệ quả địa chất giữa Ranh giới Hội tụ và Phân kì",
         observePrompt:
-          "Đang ở chế độ Hội tụ (mảng đại dương chúi xuống dưới mảng lục địa). Hãy dự đoán điều gì xảy ra khi chuyển sang chế độ Phân kì (hai nhánh đối lưu Manti tách sang hai bên).",
+          "Đang ở chế độ Hội tụ (mảng đại dương chúi xuống dưới mảng lục địa). Hãy dự đoán điều gì xảy ra khi chuyển sang chế độ Phân kì, nơi hai mảng rời xa nhau.",
         predictQuestion:
           "Khi chuyển tham số ranh giới mảng từ 'Hội tụ' sang 'Phân kì (Tách giãn đáy biển)', địa hình và hoạt động magma thay đổi như thế nào?",
         predictions: [
@@ -362,9 +362,9 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
           cameraPresetId: "tectonic-cross",
         },
         resultSummary:
-          "Khi chuyển sang chế độ Phân kì, hai mảng thạch quyển dịch chuyển rời xa nhau về hai phía trái – phải; dòng magma đỏ rực dâng thẳng lên khe tách giãn ở chính giữa tạo sống núi ngầm.",
+          "Khi chuyển sang Phân kì, hai mảng đại dương rời xa nhau; vật chất nóng ở dưới có thể nóng chảy một phần do giảm áp, tạo vỏ mới tại sống núi giữa đại dương.",
         scientificExplanation:
-          "Hướng của hai nhánh dòng đối lưu nhiệt trong quyển mềm Manti quyết định kiểu ranh giới mảng: hai nhánh chụm vào nhau gây hút chìm (hội tụ); hai nhánh tản ra hai bên gây tách giãn (phân kì).",
+          "Ở ranh giới phân kì, mảng tách xa và vỏ đại dương mới hình thành; ở ranh giới hội tụ, mảng có thể hút chìm hoặc hai lục địa va chạm. Mô hình chỉ minh họa chiều chuyển động và địa hình, không mô phỏng lực địa động lực đầy đủ.",
       },
     ],
     hotspots: [
@@ -390,7 +390,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
         depthOrAltitudeLabel: "Nóng chảy ở độ sâu ~100 km",
         temperatureOrStatLabel: "Magma: 700°C – 1.300°C",
         summary:
-          "Phần mảng đại dương bị hút chìm vào Manti gặp nhiệt độ cao sẽ nóng chảy thành magma, dâng lên xuyên qua vỏ lục địa tạo núi lửa.",
+          "Nước và các chất dễ bay hơi từ mảng hút chìm đi vào nêm Manti phía trên, làm giảm nhiệt độ nóng chảy của đá Manti; magma có thể dâng lên tạo cung núi lửa.",
         details: [
           "Giải thích vì sao Vành đai lửa Thái Bình Dương tập trung tới hơn 75% số núi lửa đang hoạt động trên Trái Đất.",
         ],
@@ -404,10 +404,10 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
         depthOrAltitudeLabel: "Tầng Manti trên (100–700 km)",
         temperatureOrStatLabel: "Tốc độ mảng: 1–10 cm/năm",
         summary:
-          "Vật chất nóng ở sâu dâng lên, nguội đi rồi tỏa sang hai bên và chìm xuống tạo thành dòng đối lưu kéo mảng thạch quyển di chuyển.",
+          "Đá Manti nóng vẫn chủ yếu ở trạng thái rắn nhưng có thể biến dạng và dịch chuyển rất chậm. Sự vận động Manti, lực kéo của mảng hút chìm và lực đẩy ở sống núi cùng góp phần vào chuyển động mảng.",
         details: [
-          "Nếu hai nhánh đối lưu đi ngược vào nhau sẽ kéo hai mảng xô húc (hội tụ).",
-          "Nếu hai nhánh đối lưu tách ra hai phía sẽ kéo hai mảng tách giãn (phân kì).",
+          "Chuyển động Manti là một phần của hệ thống địa động lực, không tự nó quyết định mọi kiểu ranh giới.",
+          "Mô hình dùng chuyển động tăng tốc để nhìn thấy xu hướng, không biểu diễn vận tốc thực.",
         ],
         colorHex: "#f97316",
         svgPos: { x: 50, y: 76 },
@@ -441,12 +441,12 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
     description:
       "Quan sát cột cắt không gian 3D của 5 tầng khí quyển (Đối lưu, Bình lưu, Tầng giữa, Tầng nhiệt, Tầng ngoài) phía trên bề mặt địa hình Trái Đất cùng các hiện tượng mây mưa, lá chắn Ôdôn, sao băng, cực quang và vệ tinh.",
     scientificSimulationNote:
-      "Lưu ý mô phỏng khoa học (Mô phỏng không theo tỉ lệ thực tế): Độ dày các tầng trên cao (tầng nhiệt 80–800 km, tầng ngoài >800 km) lớn gấp hàng chục lần tầng đối lưu (0–16 km). Mô hình sử dụng thang độ cao nén phi tuyến để học sinh quan sát rõ cả 5 tầng và các hiện tượng đặc trưng trong cùng một khung nhìn.",
+      "Lưu ý mô phỏng khoa học: Ranh giới tầng thay đổi theo nơi, mùa và cách quy ước. Chiều cao các dải 3D được nén, không theo tỉ lệ độ cao thực; đường nhiệt độ ở mặt cắt 2D chỉ thể hiện xu hướng, không phải số đo.",
     keyTakeaways: [
-      "Tầng đối lưu (0–16 km): Tập trung ~80% khối lượng không khí và hầu hết hơi nước; nhiệt độ giảm 0,6°C khi lên cao 100 m; nơi sinh ra mây, mưa, gió, bão.",
-      "Tầng bình lưu (16–50 km): Không khí khô, chuyển động ngang; chứa lớp Ôdôn (22–25 km) hấp thụ tia tử ngoại từ Mặt Trời làm nhiệt độ tăng theo độ cao.",
-      "Tầng giữa (50–80 km): Nhiệt độ giảm mạnh xuống tới -90°C; các thiên thạch từ vũ trụ bay vào thường bốc cháy ở tầng này.",
-      "Tầng nhiệt / Ion (80–800 km) & Tầng ngoài (>800 km): Chứa các hạt ion phản xạ sóng vô tuyến, hiện tượng cực quang và quỹ đạo vệ tinh.",
+      "Tầng đối lưu cao khoảng 8–15 km tùy vĩ độ; phần lớn thời tiết xảy ra ở đây và nhiệt độ thường giảm khi lên cao.",
+      "Tầng bình lưu kéo dài đến khoảng 50 km; ôdôn hấp thụ tia tử ngoại khiến nhiệt độ có xu hướng tăng theo độ cao.",
+      "Tầng giữa khoảng 50–85 km; nhiệt độ thường giảm theo độ cao và nhiều thiên thạch nhỏ phát sáng tại đây.",
+      "Tầng nhiệt khoảng 85–600 km có nhiệt độ động học tăng, nhưng không khí rất loãng; tầng ngoài chuyển tiếp dần ra không gian. Tầng điện li trải qua nhiều tầng, không đồng nhất với tầng nhiệt.",
     ],
     observationGuide: [
       "Bấm trực tiếp vào từng tầng khí quyển trên cột không gian 3D để làm nổi bật tầng đó và quan sát hiện tượng đặc trưng bên trong.",
@@ -462,9 +462,9 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
         id: "activity-atmosphere-1",
         title: "Thí nghiệm 4: Nghịch lý nhiệt độ giữa Tầng đối lưu và Tầng bình lưu",
         observePrompt:
-          "Ở Tầng đối lưu (0–16 km), càng lên cao nhiệt độ càng giảm (trung bình giảm 0,6°C mỗi 100 m). Hãy dự đoán quy luật nhiệt độ khi bước sang Tầng bình lưu (16–50 km).",
+          "Trong tầng đối lưu (cao khoảng 8–15 km tùy nơi), nhiệt độ thường giảm khi lên cao. Hãy dự đoán xu hướng khi bước sang tầng bình lưu, kéo dài đến khoảng 50 km.",
         predictQuestion:
-          "Vì sao khi lên tới Tầng bình lưu (16–50 km), nhiệt độ không khí không tiếp tục giảm mà lại TĂNG dần theo độ cao?",
+          "Vì sao trong tầng bình lưu, nhiệt độ không tiếp tục giảm mà thường tăng theo độ cao?",
         predictions: [
           {
             id: "pred-atm-a",
@@ -494,7 +494,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
           cameraPresetId: "lower-weather",
         },
         resultSummary:
-          "Trên mô hình 3D, Tầng bình lưu (16–50 km) nổi bật với vòng lá chắn Ôdôn màu ngọc bích ở độ cao 22–25 km phía trên trần mây đối lưu.",
+          "Trên mô hình 3D, tầng bình lưu nổi bật với dải ôdôn minh họa phía trên tầng đối lưu; độ cao và độ dày được nén, không theo tỉ lệ.",
         scientificExplanation:
           "Tầng đối lưu nhận nhiệt chủ yếu từ bề mặt Trái Đất bức xạ lên nên càng xa mặt đất càng lạnh. Ngược lại, Tầng bình lưu được sưởi ấm trực tiếp từ trên xuống nhờ phân tử O₃ hấp thụ bức xạ tử ngoại Mặt Trời.",
       },
@@ -502,7 +502,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
     hotspots: [
       {
         id: "troposphere",
-        label: "1. Tầng đối lưu (0 – 16 km)",
+        label: "1. Tầng đối lưu (đỉnh thay đổi theo vĩ độ)",
         shortTag: "80% khối lượng khí • Mây & Mưa",
         depthOrAltitudeLabel: "Độ cao: 0–8 km (Cực) đến 0–16 km (Xích đạo)",
         temperatureOrStatLabel: "Giảm 0,6°C / 100 m lên cao",
@@ -517,7 +517,7 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
       },
       {
         id: "stratosphere",
-        label: "2. Tầng bình lưu & Lớp Ôdôn (16 – 50 km)",
+        label: "2. Tầng bình lưu & Lớp Ôdôn (~12 – 50 km)",
         shortTag: "Lá chắn tia tử ngoại UV",
         depthOrAltitudeLabel: "Độ cao: Từ đỉnh đối lưu đến ~50 km",
         temperatureOrStatLabel: "Lớp Ôdôn tập trung ở 22 – 25 km",
@@ -532,9 +532,9 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
       },
       {
         id: "mesosphere",
-        label: "3. Tầng giữa (50 – 80 km)",
+        label: "3. Tầng giữa (~50 – 85 km)",
         shortTag: "Đốt cháy thiên thạch (Sao băng)",
-        depthOrAltitudeLabel: "Độ cao: 50 km – 80 km",
+        depthOrAltitudeLabel: "Độ cao xấp xỉ: 50 – 85 km",
         temperatureOrStatLabel: "Nhiệt độ hạ thấp tới -90°C",
         summary:
           "Nhiệt độ giảm mạnh theo độ cao, đạt mức lạnh nhất trong khí quyển (khoảng -80°C đến -90°C) ở đỉnh tầng.",
@@ -546,14 +546,14 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
       },
       {
         id: "thermosphere",
-        label: "4. Tầng nhiệt / Tầng Ion (80 – 800 km)",
-        shortTag: "Phản xạ sóng vô tuyến • Cực quang",
-        depthOrAltitudeLabel: "Độ cao: 80 km – 800 km",
+        label: "4. Tầng nhiệt (~85 – 600 km)",
+        shortTag: "Không khí rất loãng • Cực quang",
+        depthOrAltitudeLabel: "Độ cao xấp xỉ: 85 – 600 km",
         temperatureOrStatLabel: "Chứa nhiều ion mang điện",
         summary:
           "Không khí cực loãng, các phân tử khí bị bức xạ Mặt Trời ion hóa mạnh tạo thành các hạt mang điện (ion).",
         details: [
-          "Tầng này có khả năng phản xạ sóng vô tuyến truyền từ mặt đất, đóng vai trò quan trọng trong thông tin liên lạc.",
+          "Tầng điện li có thể ảnh hưởng sự lan truyền sóng vô tuyến và trải qua nhiều tầng khí quyển; không trùng hoàn toàn với tầng nhiệt.",
           "Nơi xuất hiện hiện tượng Cực quang rực rỡ ở vùng vĩ độ cao.",
         ],
         colorHex: "#a855f7",
@@ -561,9 +561,9 @@ export const LAB3D_MODELS: Lab3DModelConfig[] = [
       },
       {
         id: "exosphere",
-        label: "5. Tầng ngoài (Trên 800 km)",
+        label: "5. Tầng ngoài (trên ~600 km)",
         shortTag: "Tiếp giáp khoảng không vũ trụ",
-        depthOrAltitudeLabel: "Độ cao: 800 km – 10.000 km",
+        depthOrAltitudeLabel: "Bắt đầu khoảng 600 km, chuyển dần ra không gian",
         temperatureOrStatLabel: "Khí nhẹ Hydro (H) & Heli (He)",
         summary:
           "Lớp ngoài cùng của khí quyển chuyển tiếp vào vũ trụ; không khí vô cùng loãng, chủ yếu là các nguyên tử khí nhẹ.",

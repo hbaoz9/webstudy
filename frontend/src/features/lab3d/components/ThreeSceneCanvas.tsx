@@ -1,177 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import type { Lab3DCameraPreset, Lab3DModelId, TectonicBoundaryMode } from "../types";
-
-function createProceduralEarthTexture(): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = 1024;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-
-  // Đại dương với sắc độ độ sâu địa lí
-  const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0, "#e0f2fe");
-  grad.addColorStop(0.08, "#0284c7");
-  grad.addColorStop(0.28, "#0369a1");
-  grad.addColorStop(0.5, "#075985");
-  grad.addColorStop(0.72, "#0369a1");
-  grad.addColorStop(0.92, "#0284c7");
-  grad.addColorStop(1, "#f0f9ff");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 512);
-
-  // Dải băng Cực Bắc & Châu Nam Cực
-  ctx.fillStyle = "#f8fafc";
-  ctx.fillRect(0, 0, 1024, 24);
-  ctx.fillRect(0, 482, 1024, 30);
-
-  // Hàm vẽ mảng lục địa đa giác mềm
-  const drawPolygon = (points: [number, number][], fill: string, stroke?: string) => {
-    ctx.beginPath();
-    points.forEach(([x, y], idx) => {
-      if (idx === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    });
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    if (stroke) {
-      ctx.strokeStyle = stroke;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-  };
-
-  // Bắc Mỹ
-  drawPolygon(
-    [
-      [130, 75],
-      [255, 65],
-      [300, 125],
-      [260, 195],
-      [215, 225],
-      [175, 195],
-      [120, 130],
-    ],
-    "#16a34a",
-    "#86efac",
-  );
-  // Nam Mỹ
-  drawPolygon(
-    [
-      [255, 240],
-      [325, 255],
-      [365, 310],
-      [335, 395],
-      [295, 445],
-      [275, 375],
-      [250, 290],
-    ],
-    "#15803d",
-    "#4ade80",
-  );
-  // Châu Phi
-  drawPolygon(
-    [
-      [485, 175],
-      [585, 180],
-      [635, 245],
-      [605, 345],
-      [565, 405],
-      [525, 355],
-      [475, 255],
-    ],
-    "#ca8a04",
-    "#fde047",
-  );
-  // Đại lục Á - Âu (Eurasia)
-  drawPolygon(
-    [
-      [495, 70],
-      [645, 55],
-      [845, 75],
-      [895, 135],
-      [835, 205],
-      [785, 235],
-      [715, 215],
-      [645, 185],
-      [545, 160],
-      [485, 135],
-    ],
-    "#16a34a",
-    "#86efac",
-  );
-  // Bán đảo Đông Dương & hình chữ S Việt Nam (~105°Đ–109°Đ, 8°B–23°B)
-  drawPolygon(
-    [
-      [792, 188],
-      [818, 192],
-      [826, 212],
-      [816, 236],
-      [798, 228],
-    ],
-    "#dc2626",
-    "#fef08a",
-  );
-  // Châu Úc (Australia)
-  drawPolygon(
-    [
-      [805, 315],
-      [895, 315],
-      [915, 365],
-      [865, 405],
-      [795, 375],
-    ],
-    "#d97706",
-    "#fcd34d",
-  );
-
-  // Lưới kinh vĩ tuyến chuẩn Địa lí 10
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.22)";
-  ctx.lineWidth = 1;
-  for (let lon = 1; lon < 12; lon++) {
-    const x = (lon * 1024) / 12;
-    ctx.beginPath();
-    ctx.moveTo(x, 0);
-    ctx.lineTo(x, 512);
-    ctx.stroke();
-  }
-
-  // Đường Xích đạo (0°)
-  ctx.strokeStyle = "rgba(253, 224, 71, 0.85)";
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, 256);
-  ctx.lineTo(1024, 256);
-  ctx.stroke();
-
-  // Chí tuyến Bắc & Chí tuyến Nam (23°27')
-  ctx.setLineDash([10, 6]);
-  ctx.strokeStyle = "rgba(255, 255, 255, 0.55)";
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(0, 190);
-  ctx.lineTo(1024, 190);
-  ctx.moveTo(0, 322);
-  ctx.lineTo(1024, 322);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // Mốc tâm điểm Việt Nam (GMT+7)
-  ctx.fillStyle = "#ef4444";
-  ctx.beginPath();
-  ctx.arc(812, 210, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#fef08a";
-  ctx.lineWidth = 3;
-  ctx.stroke();
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.needsUpdate = true;
-  return texture;
-}
+import { pointOnEarth } from "../utils/earthCoordinates";
+import { createAnnularCutFace, CUT_START, CUT_LENGTH } from "../utils/cutawayGeometry";
+import { buildPlateScenes } from "../utils/plateTerrain";
 
 function assignHotspotToObject(obj: THREE.Object3D, hotspotId: string) {
   obj.userData.hotspotId = hotspotId;
@@ -187,7 +19,9 @@ export function ThreeSceneCanvas({
   isPaused,
   speed,
   explodeFactor,
+  exaggerateCrust,
   tectonicMode,
+  tectonicStep,
   showGridLines,
   cameraPreset,
   resetCounter,
@@ -199,7 +33,9 @@ export function ThreeSceneCanvas({
   isPaused: boolean;
   speed: number;
   explodeFactor: number;
+  exaggerateCrust: boolean;
   tectonicMode: TectonicBoundaryMode;
+  tectonicStep: number;
   showGridLines: boolean;
   cameraPreset?: Lab3DCameraPreset | null;
   resetCounter: number;
@@ -213,6 +49,8 @@ export function ThreeSceneCanvas({
     speed,
     explodeFactor,
     tectonicMode,
+    tectonicStep,
+    resetCounter,
     activeHotspotId,
     showGridLines,
     onSelectHotspot,
@@ -222,6 +60,8 @@ export function ThreeSceneCanvas({
     speed,
     explodeFactor,
     tectonicMode,
+    tectonicStep,
+    resetCounter,
     activeHotspotId,
     showGridLines,
     onSelectHotspot,
@@ -270,6 +110,8 @@ export function ThreeSceneCanvas({
     const height = Math.max(container.clientHeight, 340);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(width, height);
+    renderer.domElement.style.width = "100%";
+    renderer.domElement.style.height = "100%";
     renderer.setClearColor(0x060c18, 1);
 
     container.innerHTML = "";
@@ -293,6 +135,7 @@ export function ThreeSceneCanvas({
 
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
+    let disposed = false;
 
     const pickableObjects: THREE.Object3D[] = [];
     const registerPickable = (obj: THREE.Object3D, hotspotId: string) => {
@@ -310,19 +153,8 @@ export function ThreeSceneCanvas({
       baseOffset: number;
       materials: THREE.MeshStandardMaterial[];
     }[] = [];
-    let leftPlateGroup: THREE.Group | null = null;
-    let rightPlateGroup: THREE.Group | null = null;
-    let magmaPlumeGroup: THREE.Group | null = null;
-    let riftRidgeMesh: THREE.Mesh | null = null;
-    let faultRingMesh: THREE.Mesh | null = null;
-    let satelliteGroup: THREE.Group | null = null;
-    let meteorGroup: THREE.Group | null = null;
-    let auroraMesh: THREE.Mesh | null = null;
-    const atmosphereStrata: {
-      id: string;
-      mesh: THREE.Mesh;
-      baseOpacity: number;
-    }[] = [];
+    const plateScenes: Partial<Record<TectonicBoundaryMode, THREE.Group>> = {};
+    const movingPlates: Partial<Record<TectonicBoundaryMode, [THREE.Group, THREE.Group]>> = {};
 
     if (modelId === "earth-rotation") {
       // Ánh sáng Mặt Trời chiếu song song từ bên phải (+X) tạo nửa cầu Sáng và nửa cầu Tối rõ rệt
@@ -332,29 +164,67 @@ export function ThreeSceneCanvas({
       sunLight.position.set(10, 1.2, 1.5);
       scene.add(sunLight);
 
-      // Quả cầu Mặt Trời & các tia sáng chiếu song song từ bên phải
+      // Visual cues only: the directional light above remains the source of day/night.
+      // A small sprite keeps the Sun soft without adding another light or heavy model.
       const sunGroup = new THREE.Group();
-      const sunSphere = new THREE.Mesh(
-        new THREE.SphereGeometry(0.42, 24, 24),
-        new THREE.MeshBasicMaterial({ color: 0xfde047 }),
-      );
-      sunSphere.position.set(3.85, 0.25, 0);
-      sunGroup.add(sunSphere);
+      const sunCanvas = document.createElement("canvas");
+      sunCanvas.width = sunCanvas.height = 128;
+      const sunContext = sunCanvas.getContext("2d");
+      if (sunContext) {
+        const glow = sunContext.createRadialGradient(64, 64, 7, 64, 64, 64);
+        glow.addColorStop(0, "rgba(255, 253, 226, 1)");
+        glow.addColorStop(0.27, "rgba(255, 224, 139, 0.98)");
+        glow.addColorStop(0.42, "rgba(255, 205, 111, 0.48)");
+        glow.addColorStop(1, "rgba(255, 205, 111, 0)");
+        sunContext.fillStyle = glow;
+        sunContext.fillRect(0, 0, 128, 128);
+      }
+      const sun = new THREE.Sprite(new THREE.SpriteMaterial({
+        map: new THREE.CanvasTexture(sunCanvas),
+        transparent: true,
+        depthWrite: false,
+      }));
+      sun.position.set(2.75, 0.25, 0);
+      sun.scale.set(1.6, 1.6, 1);
+      sunGroup.add(sun);
 
-      [-0.85, 0, 0.85].forEach((yOffset) => {
-        const rayShaft = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.018, 0.018, 1.35, 8),
-          new THREE.MeshBasicMaterial({
-            color: 0xfef08a,
-            transparent: true,
-            opacity: 0.65,
-          }),
-        );
-        rayShaft.rotation.z = Math.PI / 2;
-        rayShaft.position.set(2.85, yOffset, 0);
-        sunGroup.add(rayShaft);
+      const rayCanvas = document.createElement("canvas");
+      rayCanvas.width = 128;
+      rayCanvas.height = 16;
+      const rayContext = rayCanvas.getContext("2d");
+      if (rayContext) {
+        const pixels = rayContext.createImageData(128, 16);
+        for (let y = 0; y < 16; y++) {
+          for (let x = 0; x < 128; x++) {
+            const index = (y * 128 + x) * 4;
+            const along = Math.sin((Math.PI * x) / 127) ** 1.5;
+            const across = Math.exp(-(((y - 7.5) / 3) ** 2));
+            pixels.data.set([255, 243, 196, Math.round(105 * along * across)], index);
+          }
+        }
+        rayContext.putImageData(pixels, 0, 0);
+      }
+      const rayTexture = new THREE.CanvasTexture(rayCanvas);
+      [-0.72, -0.24, 0.24, 0.72].forEach((yOffset) => {
+        const ray = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: rayTexture,
+          transparent: true,
+          opacity: 0.35,
+          depthWrite: false,
+        }));
+        ray.position.set(2.3, yOffset, -0.08);
+        ray.scale.set(1, 0.05, 1);
+        sunGroup.add(ray);
       });
       rootGroup.add(sunGroup);
+
+      // The Moon is a quiet background reference, with no orbit or phase simulation.
+      const moon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 16, 12),
+        new THREE.MeshBasicMaterial({ color: 0xb6c4d5, transparent: true, opacity: 0.78 }),
+      );
+      moon.position.set(-2.55, 1.35, -1.1);
+      rootGroup.add(moon);
 
       // Nhóm trục nghiêng 23°27' (23.44 độ)
       const tiltedGroup = new THREE.Group();
@@ -365,15 +235,29 @@ export function ThreeSceneCanvas({
       tiltedGroup.add(earthSpinGroup);
 
       const earthGeo = new THREE.SphereGeometry(1.78, 56, 42);
-      const earthTex = createProceduralEarthTexture();
       const earthMat = new THREE.MeshStandardMaterial({
-        map: earthTex ?? undefined,
-        color: earthTex ? 0xffffff : 0x0284c7,
-        roughness: 0.62,
-        metalness: 0.06,
+        color: 0x075780,
+        roughness: 0.82,
+        metalness: 0,
       });
       const earthMesh = new THREE.Mesh(earthGeo, earthMat);
       earthSpinGroup.add(earthMesh);
+      new THREE.TextureLoader().load(
+        "/textures/earth-natural-earth-110m.png",
+        (texture) => {
+          if (disposed) {
+            texture.dispose();
+            return;
+          }
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.wrapS = THREE.RepeatWrapping;
+          // SphereGeometry starts its UV seam at Greenwich; the map starts at 180°W.
+          texture.offset.x = 0.5;
+          earthMat.map = texture;
+          earthMat.color.set(0xffffff);
+          earthMat.needsUpdate = true;
+        },
+      );
 
       // Lớp mây mỏng bán trong suốt
       const cloudGeo = new THREE.SphereGeometry(1.805, 40, 32);
@@ -388,14 +272,8 @@ export function ThreeSceneCanvas({
 
       // Ghim mốc tọa độ Việt Nam (16°B, 106°Đ) gắn trực tiếp trên bề mặt quả cầu
       const vnMarkerGroup = new THREE.Group();
-      const latRad = THREE.MathUtils.degToRad(16);
-      const lonRad = THREE.MathUtils.degToRad(106);
-      const markerR = 1.82;
-      vnMarkerGroup.position.set(
-        -markerR * Math.cos(latRad) * Math.cos(lonRad),
-        markerR * Math.sin(latRad),
-        markerR * Math.cos(latRad) * Math.sin(lonRad),
-      );
+      const marker = pointOnEarth(16, 106, 1.82);
+      vnMarkerGroup.position.set(marker.x, marker.y, marker.z);
       const vnPinSphere = new THREE.Mesh(
         new THREE.SphereGeometry(0.11, 16, 16),
         new THREE.MeshBasicMaterial({ color: 0xef4444 }),
@@ -462,73 +340,58 @@ export function ThreeSceneCanvas({
       tiltedGroup.add(gridRingGroup);
       registerPickable(gridRingGroup, "coriolis-equator");
     } else if (modelId === "earth-layers") {
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.45);
-      dirLight.position.set(5, 6, 7);
+      scene.add(new THREE.HemisphereLight(0xdbeafe, 0x172033, 1.5));
+      const dirLight = new THREE.DirectionalLight(0xfff4df, 2.1);
+      dirLight.position.set(4, 5, 8);
       scene.add(dirLight);
+      const rimLight = new THREE.DirectionalLight(0x8fc8de, 0.7);
+      rimLight.position.set(-5, -1, -4);
+      scene.add(rimLight);
 
+      // Approximate radial boundaries: a genuinely thin crust by default.
+      const crustInner = exaggerateCrust ? 1.88 : 1.949;
       const layersSpec = [
-        { id: "inner-core", radius: 0.52, color: 0xfef08a, emissive: 0xf59e0b, offset: 0.95 },
-        { id: "outer-core", radius: 0.96, color: 0xfacc15, emissive: 0xd97706, offset: 0.68 },
-        { id: "lower-mantle", radius: 1.42, color: 0xdc2626, emissive: 0x7f1d1d, offset: 0.44 },
-        { id: "upper-mantle", radius: 1.74, color: 0xf97316, emissive: 0x9a3412, offset: 0.22 },
-        { id: "crust", radius: 1.94, color: 0x0ea5e9, emissive: 0x0369a1, offset: 0.0 },
+        { id: "inner-core", inner: 0, outer: 0.38, color: 0xffdf83, edge: 0xfff0b0, offset: 0.54, roughness: 0.34, metalness: 0.28 },
+        { id: "outer-core", inner: 0.38, outer: 1.07, color: 0xd9774f, edge: 0xf4aa6a, offset: 0.42, roughness: 0.55, metalness: 0.12 },
+        { id: "lower-mantle", inner: 1.07, outer: 1.75, color: 0x865163, edge: 0xb47a80, offset: 0.3, roughness: 0.92, metalness: 0 },
+        { id: "upper-mantle", inner: 1.75, outer: crustInner, color: 0xb47b64, edge: 0xdba782, offset: 0.18, roughness: 0.88, metalness: 0 },
+        { id: "crust", inner: crustInner, outer: 1.96, color: 0x367c76, edge: 0x8cc9ae, offset: 0.05, roughness: 0.95, metalness: 0 },
       ];
 
       layersSpec.forEach((spec) => {
         const layerGroup = new THREE.Group();
         const materials: THREE.MeshStandardMaterial[] = [];
-
-        const shellGeo = new THREE.SphereGeometry(
-          spec.radius,
-          40,
-          30,
-          Math.PI * 0.25,
-          Math.PI * 1.5,
-        );
+        // Remove the front-right quadrant. The two radial faces expose each
+        // concentric layer instead of covering the interior with flat discs.
+        const shellGeo = new THREE.SphereGeometry(spec.outer, 96, 64, CUT_START, CUT_LENGTH);
         const shellMat = new THREE.MeshStandardMaterial({
           color: spec.color,
-          emissive: spec.emissive,
-          emissiveIntensity: spec.id === "inner-core" ? 0.35 : 0.08,
-          roughness: 0.42,
+          emissive: spec.edge,
+          emissiveIntensity: 0.06,
+          roughness: spec.roughness,
+          metalness: spec.metalness,
           side: THREE.DoubleSide,
         });
         materials.push(shellMat);
-        const shellMesh = new THREE.Mesh(shellGeo, shellMat);
-        layerGroup.add(shellMesh);
+        layerGroup.add(new THREE.Mesh(shellGeo, shellMat));
 
-        // Hai mặt phẳng cắt dọc làm rõ độ dày từng lớp đồng tâm
-        const capGeo = new THREE.CircleGeometry(spec.radius, 32, -Math.PI / 2, Math.PI);
         const capMat = new THREE.MeshStandardMaterial({
-          color: spec.color,
-          emissive: spec.emissive,
-          emissiveIntensity: 0.12,
-          roughness: 0.35,
+          color: 0xffffff,
+          vertexColors: true,
+          emissive: spec.edge,
+          emissiveIntensity: 0.08,
+          roughness: 1,
+          metalness: 0,
           side: THREE.DoubleSide,
+          flatShading: true,
+          polygonOffset: true,
+          polygonOffsetFactor: -1,
+          polygonOffsetUnits: -1,
         });
         materials.push(capMat);
-        const cap1 = new THREE.Mesh(capGeo, capMat);
-        cap1.rotation.y = Math.PI * 0.25;
-        const cap2 = new THREE.Mesh(capGeo, capMat);
-        cap2.rotation.y = -Math.PI * 0.25;
-        layerGroup.add(cap1, cap2);
-
-        // Nếu là lớp Vỏ Trái Đất, bổ sung các mảng lục địa nổi màu xanh lá trên bề mặt
-        if (spec.id === "crust") {
-          const continentCap = new THREE.Mesh(
-            new THREE.SphereGeometry(
-              spec.radius + 0.02,
-              28,
-              20,
-              Math.PI * 0.45,
-              Math.PI * 0.85,
-              Math.PI * 0.2,
-              Math.PI * 0.55,
-            ),
-            new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 }),
-          );
-          layerGroup.add(continentCap);
-        }
+        const faceA = new THREE.Mesh(createAnnularCutFace(spec.inner, spec.outer, CUT_START, spec.edge), capMat);
+        const faceB = new THREE.Mesh(createAnnularCutFace(spec.inner, spec.outer, CUT_START + CUT_LENGTH, spec.edge), capMat);
+        layerGroup.add(faceA, faceB);
 
         rootGroup.add(layerGroup);
         registerPickable(layerGroup, spec.id);
@@ -540,251 +403,13 @@ export function ThreeSceneCanvas({
         });
       });
     } else if (modelId === "plate-tectonics") {
-      scene.add(new THREE.AmbientLight(0xffffff, 0.82));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.5);
-      dirLight.position.set(4, 7, 5);
-      scene.add(dirLight);
-
-      // Quyển mềm Manti trên (Asthenosphere) cùng mũi tên đối lưu nhiệt
-      const mantleGroup = new THREE.Group();
-      const mantleMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(5.4, 1.15, 3.1),
-        new THREE.MeshStandardMaterial({
-          color: 0xc2410c,
-          emissive: 0x7c2d12,
-          emissiveIntensity: 0.25,
-          roughness: 0.55,
-        }),
-      );
-      mantleMesh.position.set(0, -1.05, 0);
-      mantleGroup.add(mantleMesh);
-
-      // Hai vòng dòng đối lưu Manti phía trước mặt cắt
-      [-1.1, 1.1].forEach((xCenter) => {
-        const convArc = new THREE.Mesh(
-          new THREE.TorusGeometry(0.36, 0.045, 12, 32),
-          new THREE.MeshBasicMaterial({ color: 0xfde047 }),
-        );
-        convArc.position.set(xCenter, -1.02, 1.58);
-        mantleGroup.add(convArc);
-      });
-      rootGroup.add(mantleGroup);
-      registerPickable(mantleGroup, "mantle-convection");
-
-      // Mảng kiến tạo bên trái (Mảng đại dương nặng, mỏng hơn)
-      leftPlateGroup = new THREE.Group();
-      const leftCrust = new THREE.Mesh(
-        new THREE.BoxGeometry(2.35, 0.44, 2.95),
-        new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65 }),
-      );
-      const oceanLayer = new THREE.Mesh(
-        new THREE.BoxGeometry(2.3, 0.22, 2.92),
-        new THREE.MeshStandardMaterial({
-          color: 0x0284c7,
-          transparent: true,
-          opacity: 0.84,
-        }),
-      );
-      oceanLayer.position.set(0, 0.32, 0);
-      leftPlateGroup.add(leftCrust, oceanLayer);
-      leftPlateGroup.position.set(-1.3, -0.22, 0);
-      rootGroup.add(leftPlateGroup);
-      registerPickable(leftPlateGroup, "subduction-zone");
-
-      // Mảng kiến tạo bên phải (Mảng lục địa dày + Dãy núi uốn nếp & Cung núi lửa)
-      rightPlateGroup = new THREE.Group();
-      const rightCrust = new THREE.Mesh(
-        new THREE.BoxGeometry(2.45, 0.68, 2.95),
-        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 }),
-      );
-      rightPlateGroup.add(rightCrust);
-
-      // Cung núi lửa lục địa (gồm núi lửa chính đang phun trào và 2 đỉnh núi phụ)
-      const volcanoGroup = new THREE.Group();
-      const mainVolcano = new THREE.Mesh(
-        new THREE.ConeGeometry(0.68, 1.12, 28),
-        new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.7 }),
-      );
-      mainVolcano.position.set(0.18, 0.86, 0);
-
-      const sidePeak1 = new THREE.Mesh(
-        new THREE.ConeGeometry(0.45, 0.78, 20),
-        new THREE.MeshStandardMaterial({ color: 0x44403c }),
-      );
-      sidePeak1.position.set(-0.35, 0.68, -0.65);
-
-      const sidePeak2 = new THREE.Mesh(
-        new THREE.ConeGeometry(0.48, 0.84, 20),
-        new THREE.MeshStandardMaterial({ color: 0x44403c }),
-      );
-      sidePeak2.position.set(0.55, 0.72, 0.68);
-
-      const craterLava = new THREE.Mesh(
-        new THREE.SphereGeometry(0.2, 18, 18),
-        new THREE.MeshBasicMaterial({ color: 0xef4444 }),
-      );
-      craterLava.position.set(0.18, 1.38, 0);
-
-      volcanoGroup.add(mainVolcano, sidePeak1, sidePeak2, craterLava);
-      rightPlateGroup.add(volcanoGroup);
-      rightPlateGroup.position.set(1.3, -0.08, 0);
-      rootGroup.add(rightPlateGroup);
-      registerPickable(volcanoGroup, "magma-volcano");
-
-      // Cột buồng Magma dâng từ đới nóng chảy lên miệng núi lửa
-      magmaPlumeGroup = new THREE.Group();
-      const magmaColumn = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.15, 0.34, 1.75, 18),
-        new THREE.MeshBasicMaterial({ color: 0xef4444 }),
-      );
-      magmaPlumeGroup.add(magmaColumn);
-      magmaPlumeGroup.position.set(1.38, 0.15, 0);
-      rootGroup.add(magmaPlumeGroup);
-      registerPickable(magmaPlumeGroup, "magma-volcano");
-
-      // Sống núi ngầm đại dương khi ở chế độ Phân kì (Tách giãn)
-      riftRidgeMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.42, 0.55, 2.94),
-        new THREE.MeshStandardMaterial({
-          color: 0xea580c,
-          emissive: 0xdc2626,
-          emissiveIntensity: 0.6,
-        }),
-      );
-      riftRidgeMesh.position.set(0, -0.35, 0);
-      rootGroup.add(riftRidgeMesh);
-      registerPickable(riftRidgeMesh, "mantle-convection");
-
-      // Vòng sóng địa chấn tại tâm chấn đứt gãy (Transform fault / Subduction earthquake)
-      faultRingMesh = new THREE.Mesh(
-        new THREE.TorusGeometry(0.45, 0.04, 12, 40),
-        new THREE.MeshBasicMaterial({ color: 0xfacc15 }),
-      );
-      faultRingMesh.rotation.x = Math.PI / 2;
-      faultRingMesh.position.set(0, 0.28, 0);
-      rootGroup.add(faultRingMesh);
-      registerPickable(faultRingMesh, "transform-fault");
-    } else if (modelId === "atmosphere-layers") {
-      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
-      const dirLight = new THREE.DirectionalLight(0xffffff, 1.25);
-      dirLight.position.set(4, 6, 6);
-      scene.add(dirLight);
-
-      // Địa hình bề mặt Trái Đất ở đáy cột khí quyển (đồng bằng, đại dương & đỉnh núi)
-      const earthBaseGroup = new THREE.Group();
-      const baseCyl = new THREE.Mesh(
-        new THREE.CylinderGeometry(2.15, 2.25, 0.42, 40),
-        new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.6 }),
-      );
-      baseCyl.position.set(0, -2.18, 0);
-      const peak1 = new THREE.Mesh(
-        new THREE.ConeGeometry(0.42, 0.48, 16),
-        new THREE.MeshStandardMaterial({ color: 0x64748b }),
-      );
-      peak1.position.set(-0.75, -1.78, 0.45);
-      earthBaseGroup.add(baseCyl, peak1);
-      rootGroup.add(earthBaseGroup);
-
-      const strataSpec = [
-        { id: "troposphere", y: -1.45, h: 0.82, color: 0x38bdf8, opacity: 0.54 },
-        { id: "stratosphere", y: -0.52, h: 0.82, color: 0x10b981, opacity: 0.48 },
-        { id: "mesosphere", y: 0.42, h: 0.82, color: 0x3b82f6, opacity: 0.42 },
-        { id: "thermosphere", y: 1.36, h: 0.82, color: 0xa855f7, opacity: 0.38 },
-        { id: "exosphere", y: 2.28, h: 0.82, color: 0xf59e0b, opacity: 0.32 },
-      ];
-
-      strataSpec.forEach((s) => {
-        const cylGeo = new THREE.CylinderGeometry(1.98, 1.98, s.h, 40);
-        const cylMat = new THREE.MeshStandardMaterial({
-          color: s.color,
-          transparent: true,
-          opacity: s.opacity,
-          roughness: 0.3,
-        });
-        const mesh = new THREE.Mesh(cylGeo, cylMat);
-        mesh.position.set(0, s.y, 0);
-        rootGroup.add(mesh);
-        registerPickable(mesh, s.id);
-        atmosphereStrata.push({ id: s.id, mesh, baseOpacity: s.opacity });
-      });
-
-      // 1. Tầng đối lưu: Cụm mây đối lưu trắng
-      const cloudCluster = new THREE.Group();
-      [
-        [-0.85, -1.38, 1.15, 0.22],
-        [-0.65, -1.32, 1.2, 0.26],
-        [0.75, -1.42, 1.05, 0.24],
-      ].forEach(([cx, cy, cz, cr]) => {
-        const puff = new THREE.Mesh(
-          new THREE.SphereGeometry(cr, 16, 16),
-          new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.8 }),
-        );
-        puff.position.set(cx, cy, cz);
-        cloudCluster.add(puff);
-      });
-      rootGroup.add(cloudCluster);
-      registerPickable(cloudCluster, "troposphere");
-
-      // 2. Tầng bình lưu: Vòng Lớp Ôdôn (22–25 km) hấp thụ tia UV
-      const ozoneRing = new THREE.Mesh(
-        new THREE.TorusGeometry(2.04, 0.06, 16, 64),
-        new THREE.MeshBasicMaterial({ color: 0x34d399 }),
-      );
-      ozoneRing.rotation.x = Math.PI / 2;
-      ozoneRing.position.set(0, -0.52, 0);
-      rootGroup.add(ozoneRing);
-      registerPickable(ozoneRing, "stratosphere");
-
-      // 3. Tầng giữa: Sao băng (Thiên thạch bốc cháy)
-      meteorGroup = new THREE.Group();
-      const meteorHead = new THREE.Mesh(
-        new THREE.SphereGeometry(0.09, 12, 12),
-        new THREE.MeshBasicMaterial({ color: 0xfef08a }),
-      );
-      const meteorTail = new THREE.Mesh(
-        new THREE.ConeGeometry(0.08, 0.55, 12),
-        new THREE.MeshBasicMaterial({
-          color: 0xf97316,
-          transparent: true,
-          opacity: 0.85,
-        }),
-      );
-      meteorTail.rotation.z = -Math.PI * 0.35;
-      meteorTail.position.set(0.22, 0.16, 0);
-      meteorGroup.add(meteorHead, meteorTail);
-      meteorGroup.position.set(0.6, 0.42, 1.35);
-      rootGroup.add(meteorGroup);
-      registerPickable(meteorGroup, "mesosphere");
-
-      // 4. Tầng nhiệt: Dải Cực quang (Aurora)
-      auroraMesh = new THREE.Mesh(
-        new THREE.TorusGeometry(1.55, 0.08, 12, 48, Math.PI * 1.15),
-        new THREE.MeshBasicMaterial({
-          color: 0xc084fc,
-          transparent: true,
-          opacity: 0.72,
-        }),
-      );
-      auroraMesh.rotation.x = Math.PI * 0.48;
-      auroraMesh.position.set(0, 1.38, 0);
-      rootGroup.add(auroraMesh);
-      registerPickable(auroraMesh, "thermosphere");
-
-      // 5. Tầng ngoài: Vệ tinh nhân tạo quay trên quỹ đạo cao
-      satelliteGroup = new THREE.Group();
-      const satBody = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.24, 0.24),
-        new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.4 }),
-      );
-      const satWing = new THREE.Mesh(
-        new THREE.BoxGeometry(0.92, 0.04, 0.24),
-        new THREE.MeshStandardMaterial({ color: 0x0284c7 }),
-      );
-      satBody.position.set(2.35, 2.3, 0);
-      satWing.position.set(2.35, 2.3, 0);
-      satelliteGroup.add(satBody, satWing);
-      rootGroup.add(satelliteGroup);
-      registerPickable(satelliteGroup, "exosphere");
+      scene.add(new THREE.HemisphereLight(0xdceaf3, 0x2b3542, 1.5));
+      const keyLight = new THREE.DirectionalLight(0xffefd9, 2);
+      keyLight.position.set(4, 7, 6);
+      scene.add(keyLight);
+      const built = buildPlateScenes(rootGroup, registerPickable);
+      Object.assign(plateScenes, built.scenes);
+      Object.assign(movingPlates, built.moving);
     }
 
     // Raycaster chọn trực tiếp bộ phận 3D trên Canvas
@@ -878,6 +503,8 @@ export function ThreeSceneCanvas({
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      renderer.domElement.style.width = "100%";
+      renderer.domElement.style.height = "100%";
     };
     const resizeObserver =
       typeof ResizeObserver !== "undefined" ? new ResizeObserver(handleResize) : null;
@@ -886,7 +513,10 @@ export function ThreeSceneCanvas({
 
     let animFrameId = 0;
     let clockTime = 0;
+    const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let lastTimestamp = performance.now();
+    let lastPlateMode = controlsStateRef.current.tectonicMode;
+    let lastResetCounter = controlsStateRef.current.resetCounter;
 
     const animate = (now: number) => {
       animFrameId = window.requestAnimationFrame(animate);
@@ -899,7 +529,12 @@ export function ThreeSceneCanvas({
       lastTimestamp = now;
 
       const ctrl = controlsStateRef.current;
-      if (!ctrl.isPaused) {
+      if (modelId === "plate-tectonics" && (ctrl.tectonicMode !== lastPlateMode || ctrl.resetCounter !== lastResetCounter)) {
+        clockTime = 0;
+        lastPlateMode = ctrl.tectonicMode;
+        lastResetCounter = ctrl.resetCounter;
+      }
+      if (!ctrl.isPaused && (modelId === "earth-rotation" || !reducedMotion)) {
         clockTime += dt * ctrl.speed;
       }
 
@@ -923,77 +558,34 @@ export function ThreeSceneCanvas({
       } else if (modelId === "earth-layers") {
         layerMeshes.forEach((item) => {
           const isSelected = item.id === ctrl.activeHotspotId;
-          const shift = ctrl.explodeFactor * item.baseOffset * 1.38 + (isSelected ? 0.22 : 0);
+          const shift = ctrl.explodeFactor * item.baseOffset * 1.38 + (isSelected ? 0.07 : 0);
           item.group.position.set(0, shift * 0.35, shift);
           item.materials.forEach((mat) => {
             mat.emissiveIntensity = isSelected
-              ? 0.45 + 0.15 * Math.sin(clockTime * 4)
+              ? reducedMotion ? 0.45 : 0.45 + 0.15 * Math.sin(clockTime * 4)
               : item.id === "inner-core"
                 ? 0.3
                 : 0.08;
           });
         });
       } else if (modelId === "plate-tectonics") {
-        // Tiến trình một chiều (0 -> 1) phản ánh đúng cơ chế dịch chuyển một chiều của mảng kiến tạo
-        const cycleProgress = (clockTime * 0.28) % 1;
-        if (
-          leftPlateGroup &&
-          rightPlateGroup &&
-          magmaPlumeGroup &&
-          riftRidgeMesh &&
-          faultRingMesh
-        ) {
-          if (ctrl.tectonicMode === "convergent") {
-            // Hội tụ: Mảng đại dương bên trái tiến sang phải và chúi xuống dưới mảng lục địa
-            leftPlateGroup.position.set(-1.38 + cycleProgress * 0.42, -0.26 - cycleProgress * 0.12, 0);
-            leftPlateGroup.rotation.z = -0.18;
-            rightPlateGroup.position.set(1.22, -0.05, 0);
-            rightPlateGroup.position.z = 0;
-            magmaPlumeGroup.visible = true;
-            magmaPlumeGroup.position.set(1.42, 0.08 + cycleProgress * 0.45, 0);
-            riftRidgeMesh.visible = false;
-            faultRingMesh.visible = true;
-            faultRingMesh.position.set(-0.05, -0.25, 0);
-            faultRingMesh.scale.setScalar(0.6 + cycleProgress * 0.9);
-          } else if (ctrl.tectonicMode === "divergent") {
-            // Phân kì: Hai mảng tách xa nhau về hai phía từ sống núi ngầm giữa đại dương
-            leftPlateGroup.position.set(-1.22 - cycleProgress * 0.52, -0.18, 0);
-            leftPlateGroup.rotation.z = 0;
-            rightPlateGroup.position.set(1.22 + cycleProgress * 0.52, -0.18, 0);
-            rightPlateGroup.position.z = 0;
-            magmaPlumeGroup.visible = true;
-            magmaPlumeGroup.position.set(0, -0.45 + cycleProgress * 0.38, 0);
-            riftRidgeMesh.visible = true;
-            faultRingMesh.visible = false;
+        const progress = Math.min(1, clockTime * 0.1 + ctrl.tectonicStep);
+        for (const mode of ["convergent", "divergent", "transform"] as const) {
+          const group = plateScenes[mode];
+          const pair = movingPlates[mode];
+          if (!group || !pair) continue;
+          group.visible = mode === ctrl.tectonicMode;
+          if (mode === "convergent") {
+            pair[0].position.set(progress * 0.18, -progress * 0.09, 0);
+            pair[1].position.set(-progress * 0.07, 0, 0);
+          } else if (mode === "divergent") {
+            pair[0].position.set(-progress * 0.35, 0, 0);
+            pair[1].position.set(progress * 0.35, 0, 0);
           } else {
-            // Trượt ngang: Hai mảng trượt ngược chiều nhau theo phương ngang dọc đứt gãy, phát sóng địa chấn
-            leftPlateGroup.position.set(-1.24, -0.18, -0.35 + cycleProgress * 0.7);
-            leftPlateGroup.rotation.z = 0;
-            rightPlateGroup.position.set(1.24, -0.18, 0.35 - cycleProgress * 0.7);
-            magmaPlumeGroup.visible = false;
-            riftRidgeMesh.visible = false;
-            faultRingMesh.visible = true;
-            faultRingMesh.position.set(0, 0.22, 0);
-            faultRingMesh.scale.setScalar(0.5 + cycleProgress * 1.4);
+            pair[0].position.set(0, 0, -progress * 0.42);
+            pair[1].position.set(0, 0, progress * 0.42);
           }
         }
-      } else if (modelId === "atmosphere-layers") {
-        if (satelliteGroup && !ctrl.isPaused) {
-          satelliteGroup.rotation.y += dt * 0.9 * ctrl.speed;
-        }
-        if (meteorGroup && !ctrl.isPaused) {
-          const mProg = (clockTime * 0.65) % 1;
-          meteorGroup.position.set(0.95 - mProg * 1.4, 0.68 - mProg * 0.45, 1.35);
-        }
-        if (auroraMesh && !ctrl.isPaused) {
-          auroraMesh.rotation.z = Math.sin(clockTime * 1.5) * 0.12;
-        }
-        atmosphereStrata.forEach((stratum) => {
-          const mat = stratum.mesh.material as THREE.MeshStandardMaterial;
-          const isSelected = stratum.id === ctrl.activeHotspotId;
-          mat.opacity = isSelected ? 0.88 : stratum.baseOpacity;
-          stratum.mesh.scale.setScalar(isSelected ? 1.05 : 1.0);
-        });
       }
 
       renderer.render(scene, camera);
@@ -1002,6 +594,7 @@ export function ThreeSceneCanvas({
     animFrameId = window.requestAnimationFrame(animate);
 
     return () => {
+      disposed = true;
       window.cancelAnimationFrame(animFrameId);
       resizeObserver?.disconnect();
       window.removeEventListener("resize", handleResize);
@@ -1012,12 +605,12 @@ export function ThreeSceneCanvas({
       domElem.removeEventListener("wheel", onWheel);
 
       scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Points) {
-          obj.geometry?.dispose();
+        if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Sprite || obj instanceof THREE.Line) {
+          if (obj instanceof THREE.Mesh || obj instanceof THREE.Points || obj instanceof THREE.Line) obj.geometry?.dispose();
           if (Array.isArray(obj.material)) {
             obj.material.forEach((m) => m.dispose());
           } else if (obj.material) {
-            const mat = obj.material as THREE.MeshStandardMaterial;
+            const mat = obj.material as THREE.MeshStandardMaterial | THREE.SpriteMaterial;
             mat.map?.dispose();
             mat.dispose();
           }
@@ -1026,7 +619,7 @@ export function ThreeSceneCanvas({
       renderer.dispose();
       renderer.forceContextLoss();
     };
-  }, [modelId, onWebGLError]);
+  }, [modelId, onWebGLError, exaggerateCrust]);
 
   return (
     <div className="relative">
@@ -1036,6 +629,12 @@ export function ThreeSceneCanvas({
         aria-label="Khung nhìn mô hình 3D tương tác — bấm trực tiếp vào bộ phận 3D để chọn, kéo để xoay, cuộn để thu phóng"
         className="h-[380px] w-full cursor-grab touch-none overflow-hidden rounded-2xl bg-[#060c18] active:cursor-grabbing sm:h-[460px]"
       />
+      {modelId === "plate-tectonics" && (
+        <div className="pointer-events-none absolute right-3 top-3 max-w-[180px] rounded-xl border border-white/15 bg-slate-950/80 px-3 py-2 text-[10px] leading-4 text-slate-100 sm:max-w-[230px] sm:text-xs">
+          <strong className="block text-emerald-300">{tectonicMode === "convergent" ? "HỘI TỤ · HÚT CHÌM" : tectonicMode === "divergent" ? "PHÂN KÌ · TÁCH GIÃN" : "TRƯỢT NGANG · ĐỨT GÃY"}</strong>
+          <span>{tectonicMode === "convergent" ? "Đại dương → rãnh sâu → mảng chúi xuống · núi lửa" : tectonicMode === "divergent" ? "Hai mảng tách xa · sống núi · vỏ đại dương mới" : "Hai mảng trượt dọc đứt gãy · mốc địa hình bị lệch"}</span>
+        </div>
+      )}
       {hoveredHotspotId && (
         <div className="pointer-events-none absolute left-3 top-3 rounded-full border border-emerald-400/50 bg-slate-900/85 px-3 py-1 text-xs font-extrabold text-emerald-300 shadow-lg">
           🎯 Bấm để xem chi tiết bộ phận đang trỏ trên mô hình 3D

@@ -1,0 +1,15 @@
+{
+  "name": "Earth Rotation educational land texture",
+  "source": "Natural Earth 1:110m land",
+  "sourceUrl": "https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_land.geojson",
+  "sourceSha256": "9E0729EE253CA7D7A5C4AE9395FB1902264C5377C52E224D13DD85010E2835D9",
+  "license": "Public domain",
+  "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "credit": "Made with Natural Earth.",
+  "projection": "Equirectangular, 180W to 180E, 90N to 90S",
+  "resolution": "2048x1024",
+  "textureSha256": "E0D4A399A6954E65E95947A37C3B175ADBA407175E95347E043C532B98952E72",
+  "textureBytes": 39951,
+  "generation": "node frontend/scripts/generate-earth-texture.mjs",
+  "notes": "Land and coast are rasterized offline. The application downloads only the PNG, not GeoJSON. The rendering is illustrative, not a live Earth observation."
+}

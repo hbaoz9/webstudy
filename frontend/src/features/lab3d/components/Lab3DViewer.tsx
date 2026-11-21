@@ -27,6 +27,8 @@ import type {
 } from "../types";
 import { detectWebGLSupport } from "../utils/webglSupport";
 import { Fallback2DDiagram } from "./Fallback2DDiagram";
+import { AtmosphereProfile } from "./AtmosphereProfile";
+import { AtmosphereExplainer } from "./AtmosphereExplainer";
 
 const ThreeSceneCanvas = lazy(() =>
   import("./ThreeSceneCanvas").then((mod) => ({ default: mod.ThreeSceneCanvas })),
@@ -50,8 +52,15 @@ export function Lab3DViewer({
   );
   const [isPaused, setIsPaused] = useState(false);
   const [speed, setSpeed] = useState(1.0);
-  const [explodeFactor, setExplodeFactor] = useState(0.35);
+  const [explodeFactor, setExplodeFactor] = useState(0);
+  const [exaggerateCrust, setExaggerateCrust] = useState(false);
   const [tectonicMode, setTectonicMode] = useState<TectonicBoundaryMode>("convergent");
+  const [tectonicStep, setTectonicStep] = useState(0);
+  const plateModeInsights = {
+    convergent: "Mảng đại dương chúi xuống dưới lục địa, tạo rãnh sâu; nước từ mảng hút chìm hỗ trợ nóng chảy trong nêm Manti và có thể hình thành cung núi lửa. Hai lục địa va chạm thường nâng núi thay vì tạo cùng kiểu núi lửa.",
+    divergent: "Hai mảng đại dương tách ra, vật chất Manti nóng chảy một phần do giảm áp; vỏ mới hình thành ở sống núi giữa đại dương.",
+    transform: "Hai mảng trượt ngang theo hai hướng ngược nhau dọc đứt gãy. Ứng suất có thể tích tụ rồi giải phóng thành động đất; không tạo vỏ mới.",
+  };
   const [showGridLines, setShowGridLines] = useState(true);
   const [activeCameraPreset, setActiveCameraPreset] = useState<Lab3DCameraPreset | null>(
     null,
@@ -67,8 +76,10 @@ export function Lab3DViewer({
     setActiveHotspotId(model.hotspots[0]?.id ?? "");
     setIsPaused(false);
     setSpeed(1.0);
-    setExplodeFactor(0.35);
+    setExplodeFactor(0);
+    setExaggerateCrust(false);
     setTectonicMode("convergent");
+    setTectonicStep(0);
     setActiveCameraPreset(null);
     setSelectedPredictionId(null);
     setExperimentExecuted(false);
@@ -81,8 +92,10 @@ export function Lab3DViewer({
   const handleResetView = () => {
     setIsPaused(false);
     setSpeed(1.0);
-    setExplodeFactor(0.35);
+    setExplodeFactor(0);
+    setExaggerateCrust(false);
     setTectonicMode("convergent");
+    setTectonicStep(0);
     setShowGridLines(true);
     setActiveHotspotId(model.hotspots[0]?.id ?? "");
     setActiveCameraPreset(null);
@@ -110,13 +123,14 @@ export function Lab3DViewer({
   const selectedPrediction = primaryActivity?.predictions.find(
     (p) => p.id === selectedPredictionId,
   );
-  const use3DCanvas = webglSupported && !force2DMode;
+  const atmosphereExplainer = model.id === "atmosphere-layers";
+  const use3DCanvas = webglSupported && !force2DMode && !atmosphereExplainer;
 
   return (
     <div className="space-y-6" data-testid="lab3d-viewer">
       {/* Thanh điều hướng trên cùng */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3.5 shadow-card sm:px-6">
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex w-full min-w-0 flex-wrap items-center gap-3 sm:w-auto">
           <button
             type="button"
             onClick={onBack}
@@ -151,7 +165,7 @@ export function Lab3DViewer({
             ))}
           </select></>}
 
-          {webglSupported && (
+          {webglSupported && !atmosphereExplainer && (
             <button
               type="button"
               onClick={() => setForce2DMode((v) => !v)}
@@ -174,7 +188,7 @@ export function Lab3DViewer({
       </div>
 
       {/* Thông báo tự động chuyển sang 2D nếu trình duyệt không hỗ trợ WebGL */}
-      {!webglSupported && (
+      {!webglSupported && !atmosphereExplainer && (
         <div
           role="status"
           className="flex items-start gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950"
@@ -195,16 +209,16 @@ export function Lab3DViewer({
       {/* Lưới chính: Khung nhìn 3D/2D + Bảng điều khiển, Thí nghiệm Khám phá và Kiến thức */}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         {/* Cột trái: Viewport + Góc nhìn học tập + Bộ điều khiển trực tiếp */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           <div className="relative rounded-3xl border border-line bg-[#060c18] p-2 shadow-card sm:p-3">
             {/* Thanh chọn nhanh Góc nhìn học tập (Camera Presets) */}
-            {model.cameraPresets.length > 0 && (
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-1">
+            {!atmosphereExplainer && model.cameraPresets.length > 0 && (
+              <div className="mb-2 flex min-w-0 flex-wrap items-center justify-between gap-2 px-1">
                 <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
                   <Camera className="size-3.5" />
                   Góc nhìn học tập:
                 </span>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex min-w-0 max-w-full flex-wrap gap-1.5">
                   {model.cameraPresets.map((preset) => {
                     const isCamActive = activeCameraPreset?.id === preset.id;
                     return (
@@ -212,7 +226,7 @@ export function Lab3DViewer({
                         key={preset.id}
                         type="button"
                         onClick={() => setActiveCameraPreset({ ...preset })}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        className={`max-w-full rounded-lg border px-2.5 py-1 text-left text-[11px] font-bold transition ${
                           isCamActive
                             ? "border-emerald-400 bg-emerald text-white"
                             : "border-white/15 bg-white/10 text-slate-200 hover:bg-white/20"
@@ -226,7 +240,9 @@ export function Lab3DViewer({
               </div>
             )}
 
-            {use3DCanvas ? (
+            {atmosphereExplainer ? (
+              <AtmosphereExplainer activeHotspotId={activeHotspotId} onSelectHotspot={setActiveHotspotId} />
+            ) : use3DCanvas ? (
               <Suspense
                 fallback={
                   <div
@@ -244,7 +260,9 @@ export function Lab3DViewer({
                   isPaused={isPaused}
                   speed={speed}
                   explodeFactor={explodeFactor}
+                  exaggerateCrust={exaggerateCrust}
                   tectonicMode={tectonicMode}
+                  tectonicStep={tectonicStep}
                   showGridLines={showGridLines}
                   cameraPreset={activeCameraPreset}
                   resetCounter={resetCounter}
@@ -265,7 +283,9 @@ export function Lab3DViewer({
             <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-2 text-xs text-slate-300">
               <span className="inline-flex items-center gap-1.5">
                 <MousePointerClick className="size-3.5 text-emerald-400" />
-                {use3DCanvas
+                {atmosphereExplainer
+                  ? "Chạm một tầng hoặc dấu hiệu trên mặt cắt để xem giải thích; độ cao được nén để dễ quan sát"
+                  : use3DCanvas
                   ? "Bấm trực tiếp vào bộ phận trên mô hình 3D để chọn • Kéo xoay 360° • Cuộn thu phóng"
                   : "Bấm vào các điểm đánh số trên sơ đồ hoặc nút bên dưới để xem chi tiết"}
               </span>
@@ -275,6 +295,10 @@ export function Lab3DViewer({
             </div>
           </div>
 
+          {model.id === "atmosphere-layers" && (
+            <AtmosphereProfile activeHotspotId={activeHotspotId} onSelectHotspot={setActiveHotspotId} />
+          )}
+
           {/* Bảng Điều khiển Mô phỏng (Controls) */}
           <section
             aria-label="Bộ điều khiển mô hình"
@@ -283,10 +307,10 @@ export function Lab3DViewer({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="flex items-center gap-2 text-sm font-extrabold text-ink">
                 <Sliders className="size-4 text-emerald" />
-                Điều khiển tham số mô phỏng
+                {atmosphereExplainer ? "Chọn tầng khí quyển" : "Điều khiển tham số mô phỏng"}
               </h2>
 
-              <div className="flex flex-wrap items-center gap-2">
+              {(model.id === "earth-rotation" || model.id === "plate-tectonics") && <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsPaused((p) => !p)}
@@ -304,12 +328,12 @@ export function Lab3DViewer({
                     </>
                   )}
                 </button>
-              </div>
+              </div>}
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               {/* Thanh trượt tốc độ mô phỏng */}
-              <label className="block space-y-1.5 text-xs font-bold text-ink">
+              {(model.id === "earth-rotation" || model.id === "plate-tectonics") && <label className="block space-y-1.5 text-xs font-bold text-ink">
                 <span>Tốc độ chuyển động: {speed.toFixed(1)}x</span>
                 <input
                   type="range"
@@ -320,7 +344,7 @@ export function Lab3DViewer({
                   onChange={(e) => setSpeed(Number(e.target.value))}
                   className="w-full accent-emerald"
                 />
-              </label>
+              </label>}
 
               {/* Điều khiển riêng cho từng mô hình */}
               {model.id === "earth-rotation" && (
@@ -338,6 +362,12 @@ export function Lab3DViewer({
               )}
 
               {model.id === "earth-layers" && (
+                <div className="space-y-3">
+                <div role="group" aria-label="Tỉ lệ lớp vỏ" className="flex flex-wrap gap-2">
+                  <button type="button" aria-pressed={!exaggerateCrust} onClick={() => setExaggerateCrust(false)} className={`min-h-10 rounded-lg border px-3 text-xs font-bold ${!exaggerateCrust ? "border-emerald bg-emerald text-white" : "border-line bg-white text-ink"}`}>Gần đúng tỉ lệ</button>
+                  <button type="button" aria-pressed={exaggerateCrust} onClick={() => setExaggerateCrust(true)} className={`min-h-10 rounded-lg border px-3 text-xs font-bold ${exaggerateCrust ? "border-emerald bg-emerald text-white" : "border-line bg-white text-ink"}`}>Phóng đại vỏ</button>
+                </div>
+                <p className="text-[11px] text-secondary">{exaggerateCrust ? "Vỏ được phóng đại để dễ chọn; không theo tỉ lệ." : "Vỏ gần đúng tỉ lệ, khó nhìn thấy ở toàn cảnh; dùng nút chọn tầng để xem chi tiết."}</p>
                 <label className="block space-y-1.5 text-xs font-bold text-ink">
                   <span>Độ tách lớp đồng tâm: {Math.round(explodeFactor * 100)}%</span>
                   <input
@@ -350,6 +380,7 @@ export function Lab3DViewer({
                     className="w-full accent-amber"
                   />
                 </label>
+                </div>
               )}
 
               {model.id === "plate-tectonics" && (
@@ -368,7 +399,7 @@ export function Lab3DViewer({
                       <button
                         key={modeKey}
                         type="button"
-                        onClick={() => setTectonicMode(modeKey)}
+                        onClick={() => { setTectonicMode(modeKey); setTectonicStep(0); setActiveHotspotId(modeKey === "convergent" ? "subduction-zone" : modeKey === "divergent" ? "mantle-convection" : "transform-fault"); }}
                         aria-pressed={tectonicMode === modeKey}
                         className={`min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition ${
                           tectonicMode === modeKey
@@ -380,6 +411,17 @@ export function Lab3DViewer({
                       </button>
                     ))}
                   </div>
+                  <p className="mt-3 rounded-xl border border-line bg-slate-50 p-3 text-xs leading-relaxed text-ink" role="status">{plateModeInsights[tectonicMode]}</p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => { setIsPaused(true); setTectonicStep((value) => Math.min(1, value + 0.12)); }}
+                      className="min-h-11 rounded-xl border border-line bg-canvas px-3 text-xs font-bold text-ink hover:bg-slate-100"
+                    >
+                      Từng bước →
+                    </button>
+                    <span className="text-xs text-secondary">Thời gian địa chất được tua nhanh; chuyển động dừng ở cuối thay vì lặp lại.</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -387,7 +429,9 @@ export function Lab3DViewer({
             {/* Danh sách các nút chọn thành phần / lớp (Hotspots) */}
             <div className="border-t border-line pt-4">
               <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-secondary">
-                Chọn bộ phận trên mô hình 3D hoặc bấm nút bên dưới ({model.hotspots.length})
+                {atmosphereExplainer
+                  ? `Chạm một tầng trên mặt cắt hoặc chọn bên dưới (${model.hotspots.length})`
+                  : `Chọn bộ phận trên mô hình 3D hoặc bấm nút bên dưới (${model.hotspots.length})`}
               </p>
               <div className="flex flex-wrap gap-2">
                 {model.hotspots.map((spot, idx) => {

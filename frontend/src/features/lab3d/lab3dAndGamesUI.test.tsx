@@ -166,6 +166,35 @@ describe("StudentGamesPage & StudentLab3DPage UI Integration", () => {
     expect(activitySection?.textContent).toContain("Giải thích nguyên nhân – hệ quả");
   });
 
+  it("keeps plate mode and explanation in sync, supports step and reset", async () => {
+    await renderRoute("/student/3d-lab/plate-tectonics");
+    const buttons = () => [...document.querySelectorAll("button")];
+    const divergent = buttons().find((button) => button.textContent?.includes("2. Phân kì"));
+    await act(async () => { divergent?.click(); });
+    expect(divergent?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).toContain("vỏ mới hình thành");
+    const step = buttons().find((button) => button.textContent?.includes("Từng bước"));
+    await act(async () => { step?.click(); });
+    expect(document.body.textContent).toContain("Tiếp tục");
+    const transform = buttons().find((button) => button.textContent?.includes("3. Trượt ngang"));
+    await act(async () => { transform?.click(); });
+    expect(document.body.textContent).toContain("không tạo vỏ mới");
+    const reset = buttons().find((button) => button.getAttribute("aria-label")?.includes("Đặt lại") || button.textContent?.includes("Đặt lại"));
+    await act(async () => { reset?.click(); });
+    expect(divergent?.getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("shows the atmosphere profile and selects a layer from its altitude diagram", async () => {
+    await renderRoute("/student/3d-lab/atmosphere-layers");
+    const profile = document.querySelector('section[aria-label="Mặt cắt độ cao và xu hướng nhiệt độ khí quyển"]');
+    expect(profile).not.toBeNull();
+    expect(profile?.textContent).toContain("Ranh giới thay đổi");
+    const stratosphere = [...(profile?.querySelectorAll("button") ?? [])].find((button) => button.textContent?.includes("Tầng bình lưu"));
+    await act(async () => { stratosphere?.click(); });
+    expect(stratosphere?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.body.textContent).toContain("Ôdôn");
+  });
+
   it("displays explicit single-chapter mode notice in Millionaire when a specific chapter is chosen", async () => {
     await renderRoute("/student/games/millionaire?chapter=geo10-kn-c02");
     expect(document.body.textContent).toContain("không trộn chương khác");
