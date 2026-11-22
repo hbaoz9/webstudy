@@ -1,0 +1,16 @@
+{
+  "name": "Interactive geography map V1 — Southeast Asia subset",
+  "source": "Natural Earth 1:110m admin 0 countries, rivers and lake centerlines, populated places",
+  "sourceCommit": "ca96624a56bd078437bca8184e78163e5039ad19",
+  "sourceFiles": [
+    "ne_110m_admin_0_countries.geojson",
+    "ne_110m_rivers_lake_centerlines.geojson",
+    "ne_110m_populated_places.geojson"
+  ],
+  "sourceUrl": "https://github.com/nvkelso/natural-earth-vector/tree/ca96624a56bd078437bca8184e78163e5039ad19/geojson",
+  "license": "Public domain",
+  "licenseUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+  "credit": "Made with Natural Earth.",
+  "projection": "EPSG:4326 source coordinates; rendered by MapLibre in Web Mercator, or equirectangular SVG fallback",
+  "notes": "Generalized educational overlay and offline fallback, not for navigation or legal boundary determination. No device location. MapLibre basemaps load separately from OpenFreeMap, with optional MapTiler hybrid when configured. Source geometries are subsetted without fabricated coordinates."
+}

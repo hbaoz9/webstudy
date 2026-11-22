@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { ArrowLeft, CloudRain, Download, RotateCcw } from "lucide-react";
+import { ArrowLeft, CloudRain, Compass, Download, RotateCcw } from "lucide-react";
 import { Link } from "react-router-dom";
 import { MONTHS, analyzeClimate, emptyClimateRows, parseClimateTable, parseClimateValue, type ClimateRow } from "../../features/practicalLab/climate";
 import { CLIMATE_STATIONS } from "../../features/practicalLab/climateStations";
@@ -102,6 +102,12 @@ export default function StudentPracticalLabPage() {
     <Link to="/student/practical-lab/orographic-rainfall" className="flex min-h-20 items-center gap-4 rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sky-950 transition hover:border-sky-400 focus-visible:outline-2 focus-visible:outline-sky-700">
       <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-sky-700 text-white"><CloudRain className="size-6" /></span>
       <span className="min-w-0"><strong className="block text-sm font-extrabold sm:text-base">Khám phá mưa địa hình · Bài 9</strong><span className="mt-1 block text-xs leading-5 text-sky-800 sm:text-sm">Đổi độ cao núi, độ ẩm và chiều gió để quan sát mưa ở sườn đón gió.</span></span>
+      <span aria-hidden="true" className="ml-auto shrink-0 font-bold">→</span>
+    </Link>
+
+    <Link to="/student/practical-lab/interactive-map" className="flex min-h-20 items-center gap-4 rounded-2xl border border-emerald/25 bg-emerald/5 p-4 text-ink transition hover:border-emerald/50 focus-visible:outline-2 focus-visible:outline-emerald">
+      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-emerald text-white"><Compass className="size-6" /></span>
+      <span className="min-w-0"><strong className="block text-sm font-extrabold sm:text-base">Bản đồ tương tác · Bài 2–3</strong><span className="mt-1 block text-xs leading-5 text-secondary sm:text-sm">Khám phá đô thị, sông và quốc gia; luyện đọc kí hiệu và vị trí trên bản đồ thật.</span></span>
       <span aria-hidden="true" className="ml-auto shrink-0 font-bold">→</span>
     </Link>
 
