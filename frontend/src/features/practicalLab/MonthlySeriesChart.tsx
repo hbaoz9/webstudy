@@ -10,10 +10,11 @@ echarts.use([BarChart, LineChart, GridComponent, LegendComponent, TooltipCompone
 export type MonthlySeries = { label: string; color: string; kind: "bar" | "line"; values: (number | null)[]; unit: string };
 export type MonthlySeriesChartHandle = { toPng: (captionLines?: string[]) => string | null };
 
-export function climateChartOption(labels: readonly string[], series: [MonthlySeries, MonthlySeries], showGrid = true, showPoints = true): EChartsOption {
+export function climateChartOption(labels: readonly string[], series: [MonthlySeries, MonthlySeries], showGrid = true, showPoints = true, fontFamily = "sans-serif"): EChartsOption {
   const [rainfall, temperature] = series;
   return {
     animationDuration: 350,
+    textStyle: { fontFamily },
     color: [rainfall.color, temperature.color],
     grid: { left: 50, right: 50, top: 66, bottom: 64, containLabel: false },
     legend: { top: 8, textStyle: { color: "#334155", fontSize: 12 } },
@@ -44,13 +45,14 @@ export const MonthlySeriesChart = forwardRef<MonthlySeriesChartHandle, {
     if (!hasData || !elementRef.current) return;
     const chart = echarts.init(elementRef.current, undefined, { renderer: "canvas" });
     chartRef.current = chart;
+    void document.fonts?.ready.then(() => { if (chartRef.current === chart) chart.resize(); });
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => chart.resize()) : null;
     observer?.observe(elementRef.current);
     return () => { observer?.disconnect(); chart.dispose(); chartRef.current = null; };
   }, [hasData]);
 
   useEffect(() => {
-    chartRef.current?.setOption(climateChartOption(labels, series, showGrid, showPoints), true);
+    chartRef.current?.setOption(climateChartOption(labels, series, showGrid, showPoints, getComputedStyle(elementRef.current ?? document.documentElement).fontFamily), true);
   }, [labels, series, showGrid, showPoints]);
 
   useImperativeHandle(ref, () => ({
@@ -62,7 +64,8 @@ export const MonthlySeriesChart = forwardRef<MonthlySeriesChartHandle, {
       output.width = rendered.width;
       const probe = document.createElement("canvas").getContext("2d");
       if (!probe) return null;
-      probe.font = "24px sans-serif";
+      const captionFont = getComputedStyle(elementRef.current ?? document.documentElement).fontFamily;
+      probe.font = `24px ${captionFont}`;
       const lines: string[] = [];
       for (const caption of captionLines) {
         let line = "";
@@ -80,7 +83,7 @@ export const MonthlySeriesChart = forwardRef<MonthlySeriesChartHandle, {
       context.fillRect(0, 0, output.width, output.height);
       context.drawImage(rendered, 0, 0);
       context.fillStyle = "#334155";
-      context.font = "24px sans-serif";
+      context.font = `24px ${captionFont}`;
       lines.forEach((line, index) => context.fillText(line, 28, rendered.height + 40 + index * 34, output.width - 56));
       return output.toDataURL("image/png");
     },

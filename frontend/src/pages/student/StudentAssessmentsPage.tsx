@@ -3,34 +3,21 @@ import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { CalendarClock, ClipboardList } from "lucide-react";
 import { StudentEmptyState } from "../../components/student/StudentEmptyState";
-import { getStudentResult, listHistoricalDistributions, listOwnAttempts, listStudentDistributions, type Attempt, type StudentDistribution, type StudentResult } from "../../service/api/attempts";
+import { listHistoricalDistributions, listStudentDistributions, type StudentDistribution } from "../../service/api/attempts";
+import { assessmentStatus, deadlineHint } from "../../components/student/studentAssessmentDisplay";
+import { useAssessmentDisplay } from "../../components/student/useAssessmentDisplay";
 
 const action = "inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2 text-sm font-bold text-white";
 
 function DistributionCard({ item, userId }: { item: StudentDistribution; userId: string }) {
-  const [retry, setRetry] = useState(0);
-  const [state, setState] = useState<{ attempt?: Attempt; result?: StudentResult; error?: boolean } | null>(null);
-  useEffect(() => {
-    let live = true;
-    setState(null);
-    void listOwnAttempts(item.id).then(async page => {
-      const attempt = page.data[0];
-      if (!attempt || attempt.status === "IN_PROGRESS") return { attempt };
-      const result = await getStudentResult(item.id);
-      return { attempt, result };
-    }).then(next => { if (live) setState(next); }).catch(() => { if (live) setState({ error: true }); });
-    return () => { live = false; };
-  }, [item.id, userId, retry]);
-  const status = state?.attempt?.status === "IN_PROGRESS" ? "Đang làm"
-    : state?.result?.scoreVisible ? "Đã có kết quả"
-      : state?.result?.status === "PENDING_GRADING" || state?.result?.status === "PENDING_REGRADE" ? "Chờ chấm"
-        : state?.attempt ? "Đã nộp" : item.status === "closed" ? "Đã kết thúc" : item.attemptAvailable ? "Cần làm" : "Chưa thể bắt đầu";
+  const { state, retry } = useAssessmentDisplay(item.id, userId);
+  const status = assessmentStatus(item, state?.attempt, state?.result);
   return <li className="rounded-3xl border border-line bg-white p-5 shadow-card">
     <div className="flex flex-wrap items-start justify-between gap-2"><span className="text-xs font-bold uppercase tracking-wide text-emerald">{item.classroomName}</span>
       {!state ? <span className="text-xs text-secondary">Đang kiểm tra trạng thái…</span> : !state.error && <span className="rounded-full bg-emerald/10 px-3 py-1 text-xs font-bold text-emerald">{status}</span>}</div>
     <h2 className="mt-3 text-lg font-extrabold text-ink">{item.title}</h2>
-    <p className="mt-3 flex items-center gap-2 text-sm text-secondary"><CalendarClock className="size-4 shrink-0" />Hạn nộp: {new Date(item.deadlineAt).toLocaleString("vi-VN")}</p>
-    {state?.error && <div role="alert" className="mt-3 text-sm text-red-700">Không thể tải trạng thái bài làm. <button type="button" className="font-bold underline" onClick={() => setRetry(value => value + 1)}>Thử lại</button></div>}
+    <p className="mt-3 flex items-start gap-2 text-sm text-secondary"><CalendarClock className="mt-0.5 size-4 shrink-0" /><span>Hạn nộp: {new Date(item.deadlineAt).toLocaleString("vi-VN")}<span className="block text-xs">{deadlineHint(item)}</span></span></p>
+    {state?.error && <div role="alert" className="mt-3 text-sm text-red-700">Không thể tải trạng thái bài làm. <button type="button" className="font-bold underline" onClick={retry}>Thử lại</button></div>}
     <Link className={`${action} mt-5`} to={`/student/assessments/${encodeURIComponent(item.id)}`}>{status === "Đang làm" ? "Tiếp tục làm" : status === "Đã có kết quả" ? "Xem kết quả" : "Xem bài"}</Link>
   </li>;
 }
@@ -53,7 +40,7 @@ export default function StudentAssessmentsPage() {
     return () => { live = false; };
   }, [key, page, classroomId, session?.role, status]);
   const current = response?.key === key ? response : null;
-  return <main className="mx-auto max-w-5xl space-y-5">
+  return <main className="mx-auto max-w-5xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
     <header className="rounded-3xl border border-line bg-white px-6 py-7 shadow-card sm:px-8"><p className="text-xs font-extrabold uppercase tracking-[0.18em] text-emerald">Góc luyện tập</p><h1 className="mt-2 text-2xl font-extrabold text-ink">Bài tập & Kiểm tra</h1>
       <p className="mt-2 text-sm text-secondary">Xem bài được giao và theo dõi kết quả của bạn.</p></header>
     {classroomId && <Link className="text-sm font-bold text-emerald-700" to={`/student/classes/${encodeURIComponent(classroomId)}`}>← Trở lại lớp</Link>}

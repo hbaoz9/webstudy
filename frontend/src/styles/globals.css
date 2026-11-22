@@ -1,15 +1,29 @@
-@import url("https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600;1,700;1,800&display=swap");
+/* WebStudy typography: change --font-ui here to switch the whole interface. */
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Medium.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-SemiBold.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Bold.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-ExtraBold.woff2") format("woff2"); font-style: normal; font-weight: 800; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Black.woff2") format("woff2"); font-style: normal; font-weight: 900; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Italic.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-MediumItalic.woff2") format("woff2"); font-style: italic; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-SemiBoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-BoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-ExtraBoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 800; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-BlackItalic.woff2") format("woff2"); font-style: italic; font-weight: 900; font-display: swap; }
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
+  --font-ui: "Be Vietnam Pro", system-ui, sans-serif;
   color: #0f1e36;
   background: #f8fafc;
-  font-family: "Be Vietnam Pro", Inter, system-ui, sans-serif;
+  font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+  line-height: 1.5;
 }
 
 * {
@@ -28,6 +42,17 @@ input,
 select,
 textarea {
   font: inherit;
+}
+button,
+input,
+select,
+textarea,
+table,
+[role="dialog"],
+[role="alert"],
+[role="status"],
+[role="tooltip"] {
+  font-family: inherit;
 }
 a {
   color: inherit;

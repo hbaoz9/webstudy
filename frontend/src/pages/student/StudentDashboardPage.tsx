@@ -94,7 +94,7 @@ function DashboardSession({ name, isStudent }: { name: string; isStudent: boolea
           <p>{currentLessons.error}</p>
           <button type="button" onClick={() => setLessonRevision(value => value + 1)} className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-emerald px-4 text-sm font-bold text-emerald">Thử lại bài học</button>
         </div> : recentLessons.length === 0 ? <StudentEmptyState title="Chưa có bài học được đăng cho lớp của bạn" description="Khi giáo viên chia sẻ bài mới, bạn sẽ tìm thấy bài học tại đây." to="/student/lessons" action="Xem danh sách bài học" />
-          : <div className="grid gap-3 md:grid-cols-3">{recentLessons.map(lesson => <Link key={lesson.id}
+          : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{recentLessons.map(lesson => <Link key={lesson.id}
             to={`/student/lessons?lesson=${encodeURIComponent(lesson.id)}`} className="group min-w-0 rounded-3xl border border-line bg-white p-5 shadow-card transition hover:-translate-y-0.5 hover:border-emerald/40 motion-reduce:transform-none">
             <span className="inline-grid size-10 place-items-center rounded-xl bg-emerald/10"><BookOpen className="size-5 text-emerald" /></span><h3 className="mt-4 font-bold text-ink">Bài {lesson.number}: {lesson.title}</h3>
             <p className="mt-1 text-xs text-secondary">{lesson.chapterTitle}</p>
