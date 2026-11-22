@@ -29,7 +29,7 @@ function DistributionCard({ item, userId }: { item: StudentDistribution; userId:
     <div className="flex flex-wrap items-start justify-between gap-2"><span className="text-xs font-bold uppercase tracking-wide text-emerald">{item.classroomName}</span>
       {!state ? <span className="text-xs text-secondary">Đang kiểm tra trạng thái…</span> : !state.error && <span className="rounded-full bg-emerald/10 px-3 py-1 text-xs font-bold text-emerald">{status}</span>}</div>
     <h2 className="mt-3 text-lg font-extrabold text-ink">{item.title}</h2>
-    <p className="mt-3 flex items-center gap-2 text-sm text-secondary"><CalendarClock className="size-4 shrink-0" />Hạn bắt đầu: {new Date(item.deadlineAt).toLocaleString("vi-VN")}</p>
+    <p className="mt-3 flex items-center gap-2 text-sm text-secondary"><CalendarClock className="size-4 shrink-0" />Hạn nộp: {new Date(item.deadlineAt).toLocaleString("vi-VN")}</p>
     {state?.error && <div role="alert" className="mt-3 text-sm text-red-700">Không thể tải trạng thái bài làm. <button type="button" className="font-bold underline" onClick={() => setRetry(value => value + 1)}>Thử lại</button></div>}
     <Link className={`${action} mt-5`} to={`/student/assessments/${encodeURIComponent(item.id)}`}>{status === "Đang làm" ? "Tiếp tục làm" : status === "Đã có kết quả" ? "Xem kết quả" : "Xem bài"}</Link>
   </li>;

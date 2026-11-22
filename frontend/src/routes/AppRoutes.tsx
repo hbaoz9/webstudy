@@ -54,6 +54,7 @@ const StudentLab3DPage = lazy(() => import("../pages/student/StudentLab3DPage"))
 const StudentPracticalLabPage = lazy(() => import("../pages/student/StudentPracticalLabPage"));
 const StudentOrographicRainfallPage = lazy(() => import("../pages/student/StudentOrographicRainfallPage"));
 const StudentInteractiveMapPage = lazy(() => import("../pages/student/StudentInteractiveMapPage"));
+const StudentExplorePage = lazy(() => import("../pages/student/StudentExplorePage"));
 
 function LegacyStudentRedirect({ to }: { to: string }) {
   const { search, hash } = useLocation();
@@ -177,6 +178,7 @@ export default function AppRoutes() {
         <Route index element={<Navigate to="dashboard" replace />} />
 
         <Route path="dashboard" element={<StudentDashboardPage />} />
+        <Route path="explore" element={<StudentExplorePage />} />
         <Route path="games" element={<StudentGamesPage />} />
         <Route path="games/:gameId" element={<StudentGamesPage />} />
         <Route path="3d-lab" element={<StudentLab3DPage />} />

@@ -1,37 +1,15 @@
-import { Suspense, useCallback, useState } from "react";
+import { Suspense } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-
-import { StudentSidebar } from "../components/navigation/StudentSidebar";
-import { StudentTopbar } from "../components/navigation/StudentTopbar";
-import { useDesktopViewport } from "../hooks/useDesktopViewport";
+import { StudentBottomNav, StudentTopbar, isImmersiveStudentPath } from "../components/navigation/StudentTopbar";
 
 export default function StudentLayout() {
   const { pathname } = useLocation();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const isDesktop = useDesktopViewport();
-  const closeSidebar = useCallback(() => setIsSidebarOpen(false), []);
-
-  return (
-    <div className="min-h-screen bg-canvas">
-      {/* Sidebar */}
-      <StudentSidebar
-        isOpen={isSidebarOpen}
-        isDesktop={isDesktop}
-        onClose={closeSidebar}
-      />
-
-      {/* Vùng nội dung */}
-      <div className="min-h-screen min-w-0 lg:pl-[260px]">
-        {/* Topbar */}
-        <StudentTopbar onOpenSidebar={() => setIsSidebarOpen(true)} />
-
-        {/* Nội dung của từng trang Student */}
-        <main className="min-w-0 p-5 lg:p-8">
-          <Suspense key={pathname} fallback={<p role="status" className="p-5 text-sm text-secondary">Đang tải trang…</p>}>
-            <Outlet />
-          </Suspense>
-        </main>
-      </div>
+  const immersive = isImmersiveStudentPath(pathname);
+  return <div className="min-h-screen bg-canvas">
+    <StudentTopbar />
+    <div className={`min-w-0 ${immersive ? "pb-4" : "pb-[calc(5rem+env(safe-area-inset-bottom))] lg:pb-0"}`}>
+      <Suspense key={pathname} fallback={<p role="status" className="mx-auto max-w-7xl p-5 text-sm text-secondary">Đang tải trang…</p>}><Outlet /></Suspense>
     </div>
-  );
+    <StudentBottomNav />
+  </div>;
 }

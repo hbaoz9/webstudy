@@ -20,7 +20,7 @@ export function StudentAssessmentWidget() {
   const upcoming = [...(current?.data ?? [])].sort((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt) || a.id.localeCompare(b.id)).slice(0, 3);
   return <section aria-labelledby="student-assessment-widget" className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 id="student-assessment-widget" className="text-xl font-extrabold text-ink">Việc cần làm</h2>
+      <h2 id="student-assessment-widget" className="text-xl font-extrabold text-ink">Bài giáo viên giao</h2>
       <Link to="/student/assessments" className="inline-flex min-h-11 items-center text-sm font-bold text-emerald">Xem tất cả →</Link>
     </div>
     {!current ? <p role="status" className="rounded-2xl border border-line bg-white p-5 text-sm">Đang tải bài được giao…</p>
@@ -33,7 +33,7 @@ export function StudentAssessmentWidget() {
             <span className="text-xs font-bold uppercase tracking-wide text-emerald">{index === 0 ? "Hạn gần nhất" : "Bài được giao"}</span>
             <h3 className="mt-2 font-extrabold text-ink">{item.title}</h3>
             <p className="mt-1 text-sm text-secondary">{item.classroomName}</p>
-            <p className="mt-4 flex items-center gap-2 text-xs text-secondary"><CalendarClock className="size-4" />Hạn bắt đầu: {new Date(item.deadlineAt).toLocaleString("vi-VN")}</p>
+            <p className="mt-4 flex items-center gap-2 text-xs text-secondary"><CalendarClock className="size-4" />Hạn nộp: {new Date(item.deadlineAt).toLocaleString("vi-VN")}</p>
             <span className="mt-4 inline-flex items-center gap-1 text-sm font-bold text-emerald">Xem bài <ArrowUpRight className="size-4" /></span>
           </Link>)}</div>}
   </section>;
