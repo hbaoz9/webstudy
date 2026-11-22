@@ -85,7 +85,7 @@ export default function TeacherVerificationsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div><Link to="/" className="text-sm font-extrabold text-emerald">WebStudy</Link><h1 className="mt-2 text-2xl font-extrabold">Xác minh giáo viên</h1><p className="mt-1 text-sm text-secondary">Xem minh chứng và ghi nhận quyết định xét duyệt.</p></div>
-        <button type="button" onClick={async () => { if (await signOut()) navigate("/auth?role=admin", { replace: true }); }} className="min-h-11 rounded-xl border border-line bg-white px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald">Đăng xuất</button>
+        <button type="button" onClick={async () => { if (await signOut()) navigate("/auth", { replace: true }); }} className="min-h-11 rounded-xl border border-line bg-white px-4 text-sm font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald">Đăng xuất</button>
       </header>
       {success && <p role="status" className="rounded-xl border border-emerald/30 bg-emerald/10 p-4 text-sm">{success}</p>}
       {error && <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700"><span>{error}</span><IconAction icon={RefreshCw} label="Tải lại hồ sơ xác minh" loading={loading} onClick={() => void retryLoad()} /></div>}
