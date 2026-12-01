@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AppNotificationController;
 use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentLessonController;
 use App\Http\Controllers\TeacherClassroomController;
@@ -22,6 +23,10 @@ Route::post('auth/register', [AuthController::class, 'register'])->middleware('t
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 
 Route::middleware('auth:sanctum')->group(function (): void {
+    Route::get('notifications', [AppNotificationController::class, 'index']);
+    Route::get('notifications/unread-count', [AppNotificationController::class, 'unreadCount']);
+    Route::patch('notifications/{notification}/read', [AppNotificationController::class, 'markRead']);
+    Route::post('notifications/read-all', [AppNotificationController::class, 'markAllRead']);
     Route::get('auth/me', [AuthController::class, 'me']);
     Route::post('auth/logout', [AuthController::class, 'logout']);
     Route::get('teacher-verifications/{submission}/document', [TeacherVerificationController::class, 'document']);

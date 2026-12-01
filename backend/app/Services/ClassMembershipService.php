@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class ClassMembershipService
 {
-    public function __construct(private readonly ClassroomService $classrooms) {}
+    public function __construct(private readonly ClassroomService $classrooms, private readonly AppNotificationService $notifications) {}
 
     public function requestJoin(User $student, string $classCode, ?string $studentCode = null, ?string $declaredClass = null): ClassJoinRequest
     {
@@ -66,6 +66,11 @@ class ClassMembershipService
                 $request->forceFill([
                     'verification_status' => ClassroomMatch::verification($request, $classroom, $roster),
                 ])->save();
+
+                $this->notifications->createOnce((int) $classroom->teacher_id, 'join-request:'.$request->id,
+                    'join_requested', 'Yêu cầu tham gia lớp',
+                    $lockedStudent->name.' đã gửi yêu cầu tham gia lớp '.$classroom->name.'.',
+                    '/teacher/classes/'.$classroom->id);
 
                 return $request->refresh();
             }, 3);
@@ -264,6 +269,11 @@ class ClassMembershipService
                 'reviewed_at' => now(),
             ])->save();
 
+            $this->notifications->createOnce((int) $locked->student_id, 'join-rejected:'.$locked->id,
+                'join_rejected', 'Yêu cầu tham gia lớp chưa được chấp thuận',
+                'Yêu cầu tham gia lớp '.$classroom->name.' của bạn đã bị từ chối.',
+                '/student/classes');
+
             return $locked->refresh();
         }, 3);
     }
@@ -404,6 +414,11 @@ class ClassMembershipService
         ]);
         $membership->student()->associate($request->student);
         $membership->save();
+
+        $this->notifications->createOnce((int) $request->student_id, 'join-approved:'.$request->id,
+            'join_approved', 'Đã tham gia lớp',
+            'Bạn đã được chấp thuận vào lớp '.$classroom->name.'.',
+            '/student/classes/'.$classroom->id);
 
         return $membership->refresh();
     }

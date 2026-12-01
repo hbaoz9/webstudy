@@ -16,6 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 class DistributionService
 {
+    public function __construct(private readonly AppNotificationService $notifications) {}
+
     public function preview(User $teacher, array $input): array
     {
         $plan = $this->plan($teacher, $input);
@@ -76,6 +78,15 @@ class DistributionService
                 ]);
                 DistributionEvent::create(['distribution_id' => $distribution->id, 'actor_id' => $teacher->id,
                     'event_type' => 'created', 'reason' => null, 'metadata' => (object) [], 'created_at' => $at]);
+                if (config('distribution.student_visibility_enabled', false)) {
+                    $classroom->memberships()->where('status', 'active')->whereHas('student', fn ($query) => $query->where('role', 'student'))
+                        ->pluck('student_id')->unique()->each(function ($studentId) use ($distribution, $plan, $classroom): void {
+                            $this->notifications->createOnce((int) $studentId, 'distribution-created:'.$distribution->id,
+                                'distribution_assigned', 'Có bài tập mới',
+                                'Lớp '.$classroom->name.' có bài '.$plan['revision']->title.' mới được giao.',
+                                '/student/assessments/'.$distribution->id);
+                        });
+                }
             }
             return $this->batchResult($batchId);
         }, 3);
