@@ -60,7 +60,8 @@ class AuthController extends Controller
         abort_unless($request->hasSession(), 403, 'A stateful SPA request is required.');
         $data = $request->validated();
 
-        if (! Auth::guard('web')->attempt(['email' => mb_strtolower(trim($data['email'])), 'password' => $data['password']])) {
+        if (! Auth::guard('web')->attempt(['email' => mb_strtolower(trim($data['email'])),
+            'password' => $data['password'], 'suspended_at' => null])) {
             throw ValidationException::withMessages(['email' => 'The credentials are invalid.']);
         }
 

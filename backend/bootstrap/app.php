@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\RequireRole;
+use App\Http\Middleware\RequireActiveAccount;
 use App\Http\Middleware\RequireVerifiedTeacher;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -19,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : route('login'));
         $middleware->alias([
             'role' => RequireRole::class,
+            'account.active' => RequireActiveAccount::class,
             'teacher.verified' => RequireVerifiedTeacher::class,
         ]);
     })

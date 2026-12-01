@@ -1,6 +1,9 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AdminAuditLogController;
 use App\Http\Controllers\AppNotificationController;
 use App\Http\Controllers\StudentClassroomController;
 use App\Http\Controllers\StudentLessonController;
@@ -22,7 +25,7 @@ Route::get('health', fn () => response()->json(['status' => 'ok', 'service' => '
 Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:auth-register');
 Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
 
-Route::middleware('auth:sanctum')->group(function (): void {
+Route::middleware(['auth:sanctum', 'account.active'])->group(function (): void {
     Route::get('notifications', [AppNotificationController::class, 'index']);
     Route::get('notifications/unread-count', [AppNotificationController::class, 'unreadCount']);
     Route::patch('notifications/{notification}/read', [AppNotificationController::class, 'markRead']);
@@ -144,6 +147,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
     });
 
     Route::middleware('role:admin')->prefix('admin')->group(function (): void {
+        Route::get('dashboard', AdminDashboardController::class);
+        Route::get('users', [AdminUserController::class, 'index']);
+        Route::post('users/{user}/suspend', [AdminUserController::class, 'suspend']);
+        Route::post('users/{user}/activate', [AdminUserController::class, 'activate']);
+        Route::get('audit-events', [AdminAuditLogController::class, 'index']);
         Route::get('teacher-verifications', [TeacherVerificationController::class, 'pending']);
         Route::post('teacher-verifications/{submission}/approve', [TeacherVerificationController::class, 'approve']);
         Route::post('teacher-verifications/{submission}/reject', [TeacherVerificationController::class, 'reject'])

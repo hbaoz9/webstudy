@@ -97,10 +97,19 @@ class TeacherVerificationService
                 'reviewed_at' => $now,
                 'rejection_reason' => $approve ? null : trim($reason),
             ])->save();
+
             $profile->forceFill([
                 'verification_status' => $approve ? 'verified' : 'rejected',
                 'verified_at' => $approve ? $now : null,
             ])->save();
+
+            // Keep the audit write in the same transaction as the review decision.
+            app(AdminAuditService::class)->recordTeacherVerificationReview(
+                $admin,
+                $locked,
+                $approve,
+                $reason
+            );
 
             return $locked->refresh();
         }, 3);

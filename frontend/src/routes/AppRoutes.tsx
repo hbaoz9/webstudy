@@ -20,6 +20,9 @@ const AuthPage = lazy(() => import("../pages/auth/AuthPage"));
 const TeacherVerificationsPage = lazy(
   () => import("../pages/admin/TeacherVerificationsPage"),
 );
+const AdminDashboardPage = lazy(() => import("../pages/admin/AdminDashboardPage"));
+const AdminUsersPage = lazy(() => import("../pages/admin/AdminUsersPage"));
+const AdminAuditLogPage = lazy(() => import("../pages/admin/AdminAuditLogPage"));
 
 const TeacherDashboardPage = lazy(
   () => import("../pages/teacher/TeacherDashboardPage"),
@@ -180,10 +183,9 @@ export default function AppRoutes() {
 
       <Route element={<RequireRole role="admin" />}>
         <Route path="admin" element={<AdminLayout />}>
-          <Route
-            index
-            element={<Navigate to="teacher-verifications" replace />}
-          />
+          <Route index element={<AdminDashboardPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
+          <Route path="audit-events" element={<AdminAuditLogPage />} />
           <Route
             path="teacher-verifications"
             element={<TeacherVerificationsPage />}
