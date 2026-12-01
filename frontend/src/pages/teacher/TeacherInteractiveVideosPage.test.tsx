@@ -37,10 +37,10 @@ async function render(path: string) {
 }
 
 describe("teacher interactive videos", () => {
-  it("lists server drafts and keeps local videos behind a separate legacy link", async () => {
+  it("lists server drafts without exposing the device-only library", async () => {
     await render("/teacher/videos");
     expect(host.textContent).toContain("Video địa lí");
-    expect(host.querySelector('a[href="/teacher/videos/local"]')).not.toBeNull();
+    expect(host.querySelector('a[href="/teacher/videos/local"]')).toBeNull();
     expect(host.querySelector('a[href="/teacher/videos/video-1"]')).not.toBeNull();
   });
 

@@ -87,11 +87,11 @@ describe("Teacher Question Bank server list", () => {
     expect(host.textContent).not.toMatch(/SQLSTATE|Connection:|select \*/);
   });
 
-  it("shows essay text and keeps it out of the prototype assignment selection", async () => {
+  it("shows essay text without an obsolete assignment selection", async () => {
     list.mockResolvedValue(response([{ ...row, type: "essay_text", rubricText: "Teacher rubric" }]) as never);
     await render();
-    const checkbox = host.querySelector<HTMLInputElement>('input[aria-label^="Chọn câu hỏi:"]')!;
-    expect(checkbox.disabled).toBe(true);
+    expect(host.querySelector('input[aria-label^="Chọn câu hỏi:"]')).toBeNull();
+    expect(host.querySelector('a[href^="/teacher/assignments"]')).toBeNull();
     expect(host.textContent).toContain("Tự luận");
   });
 });

@@ -6,11 +6,7 @@ import App from "./App";
 import "./styles/theme.css";
 import "./styles/globals.css";
 
-import { TeacherAccountProvider } from "./contexts/TeacherAccountContext";
-import { TeacherDataProvider } from "./contexts/TeacherDataContext";
 import { TeacherQuestionsProvider } from "./contexts/TeacherQuestionsContext";
-import { TeacherAssignmentsProvider } from "./contexts/TeacherAssignmentsContext";
-import { StudentAccountProvider } from "./contexts/StudentAccountContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { checkApiHealth } from "./service/api/client";
 
@@ -37,18 +33,10 @@ if (import.meta.env.DEV) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <StudentAccountProvider>
-      <TeacherAccountProvider>
-        <AuthProvider>
-          <TeacherDataProvider>
-            <TeacherQuestionsProvider>
-              <TeacherAssignmentsProvider>
-                <RouterProvider router={router} />
-              </TeacherAssignmentsProvider>
-            </TeacherQuestionsProvider>
-          </TeacherDataProvider>
-        </AuthProvider>
-      </TeacherAccountProvider>
-    </StudentAccountProvider>
+    <AuthProvider>
+      <TeacherQuestionsProvider>
+        <RouterProvider router={router} />
+      </TeacherQuestionsProvider>
+    </AuthProvider>
   </StrictMode>,
 );

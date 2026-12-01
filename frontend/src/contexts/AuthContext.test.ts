@@ -22,7 +22,7 @@ describe("auth landing path", () => {
     expect(authHomePath(session("teacher", "verified"))).toBe("/teacher/dashboard");
   });
 
-  it("sends admins to the verification queue", () => {
-    expect(authHomePath(session("admin", null))).toBe("/admin/teacher-verifications");
+  it("sends admins to the dashboard", () => {
+    expect(authHomePath(session("admin", null))).toBe("/admin");
   });
 });

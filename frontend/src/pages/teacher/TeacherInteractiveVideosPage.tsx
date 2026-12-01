@@ -123,7 +123,6 @@ function VideoSession({ videoId }: { videoId?: string }) {
     <header className="flex flex-wrap items-start justify-between gap-3"><div>
       <h1 className="text-2xl font-extrabold text-ink">Video tương tác</h1>
       <p className="mt-1 text-sm text-secondary">Bản nháp và video đăng cho lớp được lưu trên máy chủ.</p></div>
-      <Link className={secondary} to="/teacher/videos/local">Mở video cũ trên thiết bị</Link>
     </header>
     {loading ? <p role="status" className="rounded-2xl bg-white p-5">Đang tải video từ máy chủ…</p> : null}
     {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">{error}
@@ -139,7 +138,7 @@ function VideoSession({ videoId }: { videoId?: string }) {
         {videos.length ? videos.map(video => <Link key={video.id} to={`/teacher/videos/${encodeURIComponent(video.id)}`}
           className="block rounded-xl border border-line bg-white p-4 shadow-card"><strong>{video.title}</strong>
           <p className="mt-1 text-sm text-secondary">{video.status === "published" ? `Đã đăng cho ${video.classroomIds.length} lớp` : "Bản nháp"} · {video.checkpoints.length} câu hỏi</p></Link>)
-          : <p className="rounded-xl bg-white p-5 text-sm text-secondary">Chưa có video trên máy chủ. Video cũ trên thiết bị chưa được nhập tự động.</p>}
+          : <p className="rounded-xl bg-white p-5 text-sm text-secondary">Chưa có video nào. Hãy tạo video đầu tiên để chia sẻ với lớp.</p>}
         {lastPage > 1 && <div className="flex items-center gap-3"><button className={secondary} disabled={page <= 1} onClick={() => setPage(value => value - 1)}>Trước</button>
           <span>{page}/{lastPage}</span><button className={secondary} disabled={page >= lastPage} onClick={() => setPage(value => value + 1)}>Sau</button></div>}
       </section>

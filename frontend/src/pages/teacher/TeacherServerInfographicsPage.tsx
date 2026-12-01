@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { geo10Chapters } from "../../data/geo10Curriculum";
 import { useAuth } from "../../contexts/AuthContext";
 import { listTeacherClassrooms, type TeacherClassroom } from "../../service/api/classrooms";
@@ -66,7 +66,7 @@ function Gallery() {
   return <main className="space-y-5">
     <header><h1 className="text-2xl font-extrabold text-ink">Học liệu trực quan</h1>
       <p className="text-sm text-secondary">Ảnh lưu trên máy chủ; chỉ học sinh trong lớp được đăng mới xem được.</p>
-      <Link className="text-sm underline" to="/teacher/infographics/local">Thư viện ảnh cũ trên thiết bị này</Link></header>
+      </header>
     <label className="block max-w-sm text-sm font-bold">Chương
       <select className="mt-2 min-h-11 w-full rounded-xl border p-2" value={chapter.id}
         onChange={event => { setPage(1); setParams({ chapter: event.target.value }); }}>

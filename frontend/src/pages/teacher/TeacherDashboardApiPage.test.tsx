@@ -37,6 +37,16 @@ it("shows server classrooms, assessments and distributions without prototype sub
   expect(document.body.textContent).not.toContain("Điểm TB");
 });
 
+it("shows useful actions when a new teacher has no server data", async () => {
+  api.classes.mockResolvedValue([]);
+  api.assessments.mockResolvedValue({ data: [], meta: { total: 0 } });
+  api.distributions.mockResolvedValue({ data: [], meta: { total: 0 } });
+  await act(async () => { root.render(<MemoryRouter><TeacherDashboardApiPage /></MemoryRouter>); });
+  expect(host.querySelector('a[href="/teacher/classes/new"]')?.textContent).toContain("Tạo lớp đầu tiên");
+  expect(host.querySelector('a[href="/teacher/assessments"]')).not.toBeNull();
+  expect(host.textContent).not.toContain("10A1");
+});
+
 it("does not show old account data when the session changes", async () => {
   await act(async () => { root.render(<MemoryRouter><TeacherDashboardApiPage /></MemoryRouter>); });
   let resolve: (value: unknown) => void = () => {};

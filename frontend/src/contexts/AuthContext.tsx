@@ -1,6 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useStudentAccount } from "./StudentAccountContext";
-import { useTeacherAccount } from "./TeacherAccountContext";
 import { AUTH_UNAUTHORIZED_EVENT, ApiError, apiGet, apiRequest } from "../service/api/client";
 
 export type AuthRole = "teacher" | "student" | "admin";
@@ -22,7 +20,7 @@ export type AuthSession = {
 
 export function authHomePath(session: AuthSession): string {
   return session.role === "admin"
-    ? "/admin/teacher-verifications"
+    ? "/admin"
     : session.role === "student"
     ? "/student/dashboard"
     : session.teacherVerificationStatus === "verified"
@@ -41,8 +39,6 @@ type AuthContextValue = {
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { setAuthenticatedStudent } = useStudentAccount();
-  const { setAuthenticatedTeacher } = useTeacherAccount();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [status, setStatus] = useState<AuthContextValue["status"]>("loading");
   const [error, setError] = useState("");
@@ -51,8 +47,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const applyUser = useCallback((user: AuthUser | null): AuthSession | null => {
     if (!user || (user.role !== "student" && user.role !== "teacher" && user.role !== "admin")) {
       setSession(null);
-      setAuthenticatedStudent(null);
-      setAuthenticatedTeacher(null);
       return null;
     }
     const next: AuthSession = {
@@ -63,15 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       teacherVerificationStatus: user.teacher_verification_status,
     };
     setSession(next);
-    setAuthenticatedStudent(user.role === "student" ? { id: next.userId, name: user.name, email: user.email } : null);
-    setAuthenticatedTeacher(user.role === "teacher" ? {
-      id: next.userId,
-      name: user.name,
-      email: user.email,
-      verificationStatus: user.teacher_verification_status ?? "unverified",
-    } : null);
     return next;
-  }, [setAuthenticatedStudent, setAuthenticatedTeacher]);
+  }, []);
 
   const refreshSession = useCallback(async () => {
     const current = ++generation.current;

@@ -66,7 +66,7 @@ function DashboardSession({ verified, name }: { verified: boolean; name: string 
           <section className="space-y-3" aria-labelledby="dashboard-distributions">
             <div className="flex items-center justify-between gap-2"><h2 id="dashboard-distributions" className="text-xl font-extrabold">Bài tập & Kiểm tra</h2>
               <Link className={link} to="/teacher/assessments">Xem tất cả →</Link></div>
-            {active.length === 0 ? <p className={card}>Chưa có bài được giao đang hoạt động.</p> :
+            {active.length === 0 ? <div className={card}><p>Chưa có bài được giao đang hoạt động.</p><Link className={`${link} mt-2`} to="/teacher/assessments">Xem đề của tôi →</Link></div> :
               <ul className="space-y-2">{active.slice(0, 5).map(item => <li key={item.id} className={card}>
                 <Link to={`/teacher/assessments?distribution=${encodeURIComponent(item.id)}`} className="block font-bold text-ink hover:text-emerald-800">{item.assessmentTitle}</Link>
                 <p className="mt-1 text-sm text-secondary">{item.classroomName} · Hạn {new Date(item.deadlineAt).toLocaleString("vi-VN")}</p>
@@ -77,7 +77,7 @@ function DashboardSession({ verified, name }: { verified: boolean; name: string 
           <div className="space-y-6">
             <section className="space-y-3" aria-labelledby="dashboard-classes">
               <div className="flex items-center justify-between gap-2"><h2 id="dashboard-classes" className="text-xl font-extrabold">Lớp của tôi</h2><Link className={link} to="/teacher/classes">Xem tất cả →</Link></div>
-              {data.classrooms.length === 0 ? <p className={card}>Chưa có lớp đang hoạt động.</p> :
+              {data.classrooms.length === 0 ? <div className={card}><p>Chưa có lớp đang hoạt động.</p><Link className={`${link} mt-2`} to="/teacher/classes/new">Tạo lớp đầu tiên →</Link></div> :
                 <ul className="space-y-2">{data.classrooms.slice(0, 5).map(item => <li key={item.id} className={card}>
                   <Link className="font-bold text-ink hover:text-emerald-800" to={`/teacher/classes/${item.id}`}>{item.name}</Link>
                   <p className="mt-1 text-sm text-secondary">{item.studentCount} học sinh · Năm học {item.academicYear}</p>

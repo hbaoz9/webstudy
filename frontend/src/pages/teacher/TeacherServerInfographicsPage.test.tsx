@@ -22,10 +22,10 @@ beforeEach(() => {
     version: 2, classroomIds: ["class-1"] });
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.clearAllMocks(); });
-it("loads server assets, preserves the local library link and publishes by class", async () => {
+it("loads server assets without exposing device-only images and publishes by class", async () => {
   await act(async () => root.render(<MemoryRouter><TeacherServerInfographicsPage /></MemoryRouter>));
   expect(host.textContent).toContain("Bản đồ");
-  expect(host.querySelector('a[href="/teacher/infographics/local"]')).not.toBeNull();
+  expect(host.querySelector('a[href="/teacher/infographics/local"]')).toBeNull();
   expect(host.querySelector("img")?.getAttribute("src")).toBe("/api/teacher/infographics/asset-1/file");
   await act(async () => { [...host.querySelectorAll("button")].find(button => button.textContent?.includes("Chọn lớp"))?.click(); });
   const check = host.querySelector<HTMLInputElement>('input[type="checkbox"]')!;

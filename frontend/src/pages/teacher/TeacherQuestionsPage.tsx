@@ -2,8 +2,8 @@ import { questionTypeLabels } from "../../types/question";
 import { QuestionImageView } from "../../components/questions/QuestionImage";
 import { IconAction } from "../../components/common/IconAction";
 import { lazy, Suspense, useRef, useState, useEffect } from "react";
-import { CircleHelp, Search, Plus, ChevronDown, CircleDot, ListChecks, ToggleLeft, ListTodo, ClipboardPlus, X, ImageIcon, FileUp, Hash, type LucideIcon } from "lucide-react";
-import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { CircleHelp, Search, Plus, ChevronDown, CircleDot, ListChecks, ToggleLeft, ListTodo, X, ImageIcon, FileUp, Hash, type LucideIcon } from "lucide-react";
+import { Link, useSearchParams } from "react-router-dom";
 
 import { geo10Chapters, geo10Lessons } from "../../data/geo10Curriculum";
 import { useTeacherQuestions } from "../../contexts/TeacherQuestionsContext";
@@ -42,7 +42,7 @@ function QuestionAnswerPreview({ question }: { question: QuestionBankQuestion })
 }
 
 export default function TeacherQuestionsPage() {
-  const { bankQuestions, ready: bankReady, error: bankError, reload: reloadBank, revision, addQuestion, deleteQuestion } = useTeacherQuestions();
+  const { revision, addQuestion, deleteQuestion } = useTeacherQuestions();
   const { session } = useAuth();
   const teacherId = session?.role === "teacher" ? session.userId : null;
   const [loadedPageQuestions, setPageQuestions] = useState<TeacherQuestion[]>([]);
@@ -57,7 +57,6 @@ export default function TeacherQuestionsPage() {
   const [wordImportOpen, setWordImportOpen] = useState(false);
   const [importNotice, setImportNotice] = useState("");
 
-  const location = useLocation();
   const [params, setParams] = useSearchParams();
   const search = params.get("q") ?? "";
   const requestedChapter = params.get("chapter") ?? "all";
@@ -76,13 +75,6 @@ export default function TeacherQuestionsPage() {
   const pageCount = loadedFor === queryKey ? loadedPageCount : 1;
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
-  const [selectedQuestionIds, setSelectedQuestionIds] = useState<Set<string>>(() => {
-    const state: unknown = location.state;
-    if (!state || typeof state !== "object" || !("source" in state) || state.source !== "assignment-builder" || !("questionIds" in state) || !Array.isArray(state.questionIds)) return new Set();
-    return new Set(state.questionIds.filter((id): id is string => typeof id === "string"));
-  });
-
-  const selectAllCheckboxRef = useRef<HTMLInputElement>(null);
   const [previewQuestion, setPreviewQuestion] = useState<QuestionBankQuestion | null>(
     null,
   );
@@ -93,7 +85,6 @@ export default function TeacherQuestionsPage() {
     previousTeacherId.current = teacherId;
     if (!previous) return;
     setPreviewQuestion(null);
-    setSelectedQuestionIds(new Set());
     setImportNotice("");
     setActionError("");
   }, [teacherId]);
@@ -167,57 +158,6 @@ export default function TeacherQuestionsPage() {
     window.requestAnimationFrame(() => document.getElementById("question-bank-list")?.scrollIntoView({ block: "start" }));
   }
   useEffect(() => { setExpandedIds(new Set()); setOpenMenuId(null); }, [search, chapter, lesson, selectedType, difficulty, sort, page]);
-  useEffect(() => {
-    if (!bankReady) return;
-    setSelectedQuestionIds((current) => { const next = new Set([...current].filter((id) => bankQuestions.some((item) => item.id === id && item.type !== "essay_text"))); return next.size === current.size ? current : next; });
-  }, [bankQuestions, bankReady]);
-
-  const toggleQuestionSelection = (questionId: string) => {
-    setSelectedQuestionIds((current) => {
-      const next = new Set(current);
-
-      if (next.has(questionId)) {
-        next.delete(questionId);
-      } else {
-        next.add(questionId);
-      }
-
-      return next;
-    });
-  };
-
-  const allPageSelected =
-    pageQuestions.some((question) => question.type !== "essay_text") &&
-    pageQuestions.filter((question) => question.type !== "essay_text").every((question) => selectedQuestionIds.has(question.id));
-
-  const somePageSelected =
-    pageQuestions.filter((question) => question.type !== "essay_text").some((question) =>
-      selectedQuestionIds.has(question.id),
-    ) && !allPageSelected;
-
-  const toggleSelectAllPage = () => {
-    setSelectedQuestionIds((current) => {
-      const next = new Set(current);
-
-      if (allPageSelected) {
-        pageQuestions.filter((question) => question.type !== "essay_text").forEach((question) => {
-          next.delete(question.id);
-        });
-      } else {
-        pageQuestions.filter((question) => question.type !== "essay_text").forEach((question) => {
-          next.add(question.id);
-        });
-      }
-
-      return next;
-    });
-  };
-
-  useEffect(() => {
-    if (!selectAllCheckboxRef.current) return;
-
-    selectAllCheckboxRef.current.indeterminate = somePageSelected;
-  }, [somePageSelected]);
 
   const duplicateQuestion = async (question: TeacherQuestion) => {
     if (actionPending.current) return;
@@ -376,7 +316,6 @@ export default function TeacherQuestionsPage() {
 
         {importNotice && <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">{importNotice}</p>}
         {actionError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">{actionError}</p>}
-        {bankError && !listError && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800">Chưa tải đủ câu hỏi để tạo bài tập. {bankError} <button type="button" onClick={() => { void reloadBank(); }} className="font-bold underline">Thử lại</button></p>}
 
         <section aria-label="Lọc ngân hàng câu hỏi" className="space-y-3 rounded-2xl border border-line bg-white p-4 shadow-card">
           <div className="grid min-w-0 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(12rem,1.7fr)_repeat(5,minmax(0,1fr))]">
@@ -393,23 +332,9 @@ export default function TeacherQuestionsPage() {
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">{!listLoading && !listError && <p className="text-secondary">{total} câu phù hợp</p>}<button type="button" disabled={!hasFilters && page === 1} onClick={resetFilters} className="min-h-11 rounded-lg px-2 font-bold text-emerald-800 disabled:opacity-40">Xóa bộ lọc</button></div>
         </section>
         <div id="question-bank-list" className="scroll-mt-24 rounded-2xl border border-line bg-white p-3 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-bold text-ink">
-              <input ref={selectAllCheckboxRef} type="checkbox" checked={allPageSelected} onChange={toggleSelectAllPage} disabled={!pageQuestions.some((item) => item.type !== "essay_text")} aria-label="Chọn tất cả câu trên trang này" className="size-4 accent-emerald" />
-              {selectedQuestionIds.size ? `Đã chọn ${selectedQuestionIds.size} câu` : "Danh sách câu hỏi"}
-            </label>
-            {selectedQuestionIds.size > 0 && <div className="flex w-full items-center gap-2 sm:w-auto">
-              <button type="button" aria-label="Bỏ chọn tất cả" onClick={() => setSelectedQuestionIds(new Set())} className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-xl border border-line px-3 text-sm font-semibold text-secondary transition-colors hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald-700">
-                <X aria-hidden="true" className="size-4" />Bỏ chọn
-              </button>
-              <Link to="/teacher/assignments/new" onClick={(event) => { if (!bankReady) event.preventDefault(); }} aria-disabled={!bankReady} state={{ source: "question-bank", questionIds: [...selectedQuestionIds], returnTo: listPath }} className="inline-flex min-h-11 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-3 py-2 text-center text-sm font-bold text-white transition-colors hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700 sm:flex-none sm:px-4">
-                <ClipboardPlus aria-hidden="true" className="size-4 shrink-0" />Tạo bài tập từ {selectedQuestionIds.size} câu
-              </Link>
-            </div>}
-          </div>
+          <p className="font-bold text-ink">Danh sách câu hỏi</p>
           <div className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line pt-3 text-sm text-secondary">
             {!listLoading && !listError && <p role="status">Hiển thị {pageQuestions.length ? `${(page - 1) * 20 + 1}–${(page - 1) * 20 + pageQuestions.length}` : "0"}/{total} câu</p>}
-            {selectedQuestionIds.size > 0 && <p>Lựa chọn được giữ khi đổi trang hoặc bộ lọc.</p>}
           </div>
         </div>
 
@@ -433,7 +358,6 @@ export default function TeacherQuestionsPage() {
         ) : (
           <div className="rounded-2xl border border-line bg-white shadow-sm">
             {pageQuestions.map((question) => {
-              const isSelected = selectedQuestionIds.has(question.id);
               const linkedLesson = lessonById.get(question.lessonId ?? "");
               const TypeIcon = typeIcons[question.type];
               const expanded = expandedIds.has(question.id);
@@ -441,21 +365,9 @@ export default function TeacherQuestionsPage() {
               return (
                 <article
                   key={question.id}
-                  className={`relative border-b border-line px-3 py-3 transition-colors first:rounded-t-2xl last:rounded-b-2xl last:border-b-0 sm:px-4 ${isSelected
-                      ? "bg-emerald-50/60 shadow-[inset_3px_0_0_#047857]"
-                      : "hover:bg-slate-50"
-                    }`}
+                  className="relative border-b border-line px-3 py-3 transition-colors first:rounded-t-2xl last:rounded-b-2xl last:border-b-0 hover:bg-slate-50 sm:px-4"
                 >
                   <div className="flex items-start gap-3">
-                    <input
-                      type="checkbox"
-                      checked={isSelected}
-                      onChange={() => toggleQuestionSelection(question.id)}
-                      disabled={question.type === "essay_text"}
-                      aria-label={`Chọn câu hỏi: ${question.content}`}
-                      className="mt-3.5 size-4 shrink-0 rounded border-line accent-emerald"
-                    />
-
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">

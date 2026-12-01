@@ -46,10 +46,6 @@ export default function TeacherLessonsPage() {
   const [submitting, setSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const lessonGeneration = useRef(0);
-  const legacyContentOnDevice = (() => {
-    try { return Boolean(localStorage.getItem("webstudy-v1-geo10-lesson-content") || localStorage.getItem("webstudy-geo10-lesson-content-v1")); }
-    catch { return false; }
-  })();
 
   useEffect(() => {
     let current = true;
@@ -588,7 +584,6 @@ export default function TeacherLessonsPage() {
 
   return (
     <div className="min-w-0 space-y-5 pb-40">
-      {legacyContentOnDevice && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">Thiết bị này có bài soạn cũ chưa chuyển lên hệ thống. Nội dung cũ vẫn được giữ trên thiết bị và không tự gắn với tài khoản hiện tại.</p>}
       <header>
         <h1 className="text-2xl font-extrabold text-ink">Nội dung bài học</h1>
         <p className="mt-1 text-sm text-secondary">

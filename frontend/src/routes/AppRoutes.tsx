@@ -3,8 +3,6 @@ import {
   Route,
   Routes,
   Navigate,
-  useLocation,
-  useParams,
   Outlet,
   Link,
 } from "react-router-dom";
@@ -46,27 +44,14 @@ const TeacherCreateQuestionPage = lazy(
   () => import("../pages/teacher/TeacherCreateQuestionPage"),
 );
 
-const TeacherAssignmentsPage = lazy(
-  () => import("../pages/teacher/TeacherAssignmentsPage"),
-);
 const TeacherAssessmentsPage = lazy(
   () => import("../pages/teacher/TeacherAssessmentsPage"),
 );
 const TeacherGradingPage = lazy(
   () => import("../pages/teacher/TeacherGradingPage"),
 );
-const TeacherAssignmentDetailPage = lazy(
-  () => import("../pages/teacher/TeacherAssignmentDetailPage"),
-);
-
-const TeacherVideosPage = lazy(
-  () => import("../pages/teacher/TeacherVideosPage"),
-);
 const TeacherInteractiveVideosPage = lazy(
   () => import("../pages/teacher/TeacherInteractiveVideosPage"),
-);
-const TeacherInfographicsPage = lazy(
-  () => import("../pages/teacher/TeacherInfographicsPage"),
 );
 const TeacherServerInfographicsPage = lazy(
   () => import("../pages/teacher/TeacherServerInfographicsPage"),
@@ -120,25 +105,6 @@ const StudentInteractiveMapPage = lazy(
 const StudentExplorePage = lazy(
   () => import("../pages/student/StudentExplorePage"),
 );
-
-function LegacyStudentRedirect({ to }: { to: string }) {
-  const { search, hash } = useLocation();
-  const { assignmentId } = useParams();
-
-  const destination = assignmentId
-    ? to.replace(":assignmentId", encodeURIComponent(assignmentId))
-    : to;
-
-  const params = new URLSearchParams(search);
-
-  params.delete("studentId");
-
-  const query = params.toString();
-
-  return (
-    <Navigate to={`${destination}${query ? `?${query}` : ""}${hash}`} replace />
-  );
-}
 
 function RequireRole({ role }: { role: AuthRole }) {
   const { session, status, error, refreshSession } = useAuth();
@@ -260,7 +226,7 @@ export default function AppRoutes() {
               element={<TeacherCreateQuestionPage />}
             />
 
-            <Route path="assignments" element={<TeacherAssignmentsPage />} />
+            <Route path="assignments" element={<Navigate to="/teacher/assessments" replace />} />
             <Route path="assessments" element={<TeacherAssessmentsPage />} />
             <Route
               path="assessments/:assessmentId"
@@ -276,18 +242,18 @@ export default function AppRoutes() {
             />
             <Route
               path="assignments/new"
-              element={<TeacherAssignmentsPage />}
+              element={<Navigate to="/teacher/assessments" replace />}
             />
             <Route
               path="assignments/:assignmentId"
-              element={<TeacherAssignmentDetailPage />}
+              element={<Navigate to="/teacher/assessments" replace />}
             />
 
             <Route path="videos" element={<TeacherInteractiveVideosPage />} />
-            <Route path="videos/local" element={<TeacherVideosPage />} />
+            <Route path="videos/local" element={<Navigate to="/teacher/videos" replace />} />
             <Route
               path="videos/local/:videoId"
-              element={<TeacherVideosPage />}
+              element={<Navigate to="/teacher/videos" replace />}
             />
             <Route
               path="videos/:videoId"
@@ -300,7 +266,7 @@ export default function AppRoutes() {
             />
             <Route
               path="infographics/local"
-              element={<TeacherInfographicsPage />}
+              element={<Navigate to="/teacher/infographics" replace />}
             />
 
             <Route path="lessons" element={<TeacherLessonsPage />} />
@@ -373,35 +339,6 @@ export default function AppRoutes() {
           />
         </Route>
       </Route>
-      {/* Legacy Student Routes - chỉ dùng trong DEV */}
-      {import.meta.env.DEV && (
-        <>
-          <Route
-            path="/demo/student/join-class"
-            element={<LegacyStudentRedirect to="/student/join-class" />}
-          />
-
-          <Route
-            path="/demo/student/lessons"
-            element={<LegacyStudentRedirect to="/student/lessons" />}
-          />
-
-          <Route
-            path="/demo/student/videos"
-            element={<LegacyStudentRedirect to="/student/videos" />}
-          />
-
-          <Route
-            path="/demo/student/assignments"
-            element={<LegacyStudentRedirect to="/student/assessments" />}
-          />
-
-          <Route
-            path="/demo/student/assignments/:assignmentId"
-            element={<LegacyStudentRedirect to="/student/assessments" />}
-          />
-        </>
-      )}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );
