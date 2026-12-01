@@ -79,7 +79,7 @@ export function TeacherSidebar({ isOpen, onClose }: TeacherSidebarProps) {
           className={({ isActive }) =>
             `flex min-h-11 items-center gap-3 rounded-lg px-4 text-sm font-medium transition ${
               isActive
-                ? "bg-emerald text-white"
+                ? "bg-primary text-white"
                 : "text-slate-300 hover:bg-white/10 hover:text-white"
             }`
           }
@@ -116,12 +116,12 @@ export function TeacherSidebar({ isOpen, onClose }: TeacherSidebarProps) {
             className="flex items-center gap-3"
             onClick={onClose}
           >
-            <span className="grid size-10 place-items-center rounded-lg bg-emerald">
+            <span className="grid size-10 place-items-center rounded-lg bg-primary">
               <Globe2 className="size-5" />
             </span>
 
             <span className="text-lg font-extrabold text-white">
-              Web<span className="text-emerald">Study</span>
+              Web<span className="text-primary-300">Study</span>
             </span>
           </Link>
 
@@ -141,7 +141,7 @@ export function TeacherSidebar({ isOpen, onClose }: TeacherSidebarProps) {
             {renderNavigationItems(mainNavigationItems)}
           </div>
           <div className="mt-7">
-            <p className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+            <p className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
               Nội dung
             </p>
 
@@ -150,7 +150,7 @@ export function TeacherSidebar({ isOpen, onClose }: TeacherSidebarProps) {
             </div>
           </div>
           <div className="mt-7">
-            <p className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-500">
+            <p className="mb-2 px-4 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">
               Hoạt động
             </p>
 

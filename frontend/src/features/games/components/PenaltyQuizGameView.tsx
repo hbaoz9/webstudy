@@ -662,7 +662,7 @@ export function PenaltyQuizGameView({
                 <button
                   type="button"
                   onClick={() => handleRestart(chapterId)}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-emerald-500 px-6 text-sm font-extrabold text-white hover:bg-emerald-400"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-full bg-primary px-6 text-sm font-extrabold text-white hover:bg-primary-800"
                 >
                   <RotateCcw className="size-4" />
                   Đá lại trận mới

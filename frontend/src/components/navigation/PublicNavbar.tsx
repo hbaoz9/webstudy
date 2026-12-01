@@ -31,15 +31,15 @@ export function PublicNavbar() {
 
   const renderLinks = () => links.map(([label, to]) => {
     const active = location.pathname === '/' && location.hash === to.slice(1);
-    return <Link key={to} to={to} aria-current={active ? 'location' : undefined} onClick={() => setOpen(false)} className={`flex min-h-11 items-center text-sm font-semibold transition hover:text-emerald ${active ? 'text-emerald' : 'text-secondary'}`}>{label}</Link>;
+    return <Link key={to} to={to} aria-current={active ? 'location' : undefined} onClick={() => setOpen(false)} className={`flex min-h-11 items-center text-sm font-semibold transition hover:text-primary ${active ? 'text-primary' : 'text-secondary'}`}>{label}</Link>;
   });
 
   return (
     <header className="sticky top-0 z-50 border-b border-line bg-white">
       <div className="container-page relative flex h-20 items-center justify-between gap-2 lg:gap-6">
         <Link to="/" aria-label="WebStudy — Trang chủ" className="flex shrink-0 items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-xl bg-emerald"><Globe2 aria-hidden="true" className="size-5 text-white" /></span>
-          <span className="text-base font-extrabold text-ink sm:text-lg">Web<span className="text-emerald">Study</span></span>
+          <span className="grid size-9 place-items-center rounded-xl bg-primary"><Globe2 aria-hidden="true" className="size-5 text-white" /></span>
+          <span className="text-base font-extrabold text-ink sm:text-lg">Web<span className="text-primary">Study</span></span>
         </Link>
         <nav aria-label="Điều hướng website" className="hidden items-center gap-6 lg:flex">{renderLinks()}</nav>
         <div className="flex shrink-0 items-center gap-2 lg:gap-3">

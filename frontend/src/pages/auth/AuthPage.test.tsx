@@ -28,7 +28,7 @@ async function render(entry: string) {
       <MemoryRouter initialEntries={[entry]}>
         <Routes>
           <Route path="/auth" element={<AuthPage />} />
-          <Route path="/admin/teacher-verifications" element={<p>ADMIN_HOME</p>} />
+          <Route path="/admin" element={<p>ADMIN_HOME</p>} />
           <Route path="/teacher/verification" element={<p>TEACHER_VERIFICATION</p>} />
         </Routes>
       </MemoryRouter>,

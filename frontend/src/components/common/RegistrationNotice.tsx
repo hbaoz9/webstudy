@@ -16,12 +16,12 @@ export function RegistrationNotice({ role }: { role: "student" | "teacher" }) {
   if (!visible) return null;
 
   return (
-    <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-emerald/30 bg-emerald/10 px-4 py-3 text-sm text-ink">
+    <div role="status" className="flex items-start justify-between gap-3 rounded-xl border border-success/30 bg-success-50 px-4 py-3 text-sm text-ink">
       <p>
         <span className="font-bold">Tài khoản đã được tạo.</span>{" "}
         {role === "student" ? "Bạn có thể bắt đầu khám phá bài học." : "Xem các bước xác minh tài khoản giáo viên bên dưới."}
       </p>
-      <button type="button" onClick={() => setVisible(false)} aria-label="Đóng thông báo" className="shrink-0 rounded px-2 font-bold text-emerald focus-visible:outline focus-visible:outline-2 focus-visible:outline-emerald">Đóng</button>
+      <button type="button" onClick={() => setVisible(false)} aria-label="Đóng thông báo" className="shrink-0 rounded px-2 font-bold text-success-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-success-700">Đóng</button>
     </div>
   );
 }

@@ -226,7 +226,7 @@ export default function TeacherVerificationsPage() {
                 disabled={busy}
                 onClick={() => void confirmDecision()}
                 className={`min-h-11 rounded-xl px-5 text-sm font-bold text-white disabled:opacity-50 ${
-                  confirmReview.approve ? "bg-emerald-700" : "bg-red-700"
+                  confirmReview.approve ? "bg-success-700" : "bg-red-700"
                 }`}
               >
                 {busy
@@ -249,7 +249,7 @@ export default function TeacherVerificationsPage() {
         {success && (
           <p
             role="status"
-            className="rounded-xl border border-emerald/30 bg-emerald/10 p-4 text-sm"
+            className="rounded-xl border border-success/30 bg-success-50 p-4 text-sm"
           >
             {success}
           </p>

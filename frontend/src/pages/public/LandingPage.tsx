@@ -93,7 +93,7 @@ export default function LandingPage() {
           </fieldset>
           <div aria-live="polite" aria-atomic="true" className="mt-5 min-h-24">
             {selected === null ? <p className="text-sm leading-6 text-secondary">Chọn một đáp án để xem giải thích. Không cần đăng nhập.</p> : <>
-              <p className={`text-sm font-bold ${selected === question.correct ? "text-emerald-800" : "text-red-800"}`}>{selected === question.correct ? "Chính xác!" : "Chưa đúng. Thử tìm hiểu nhé."}</p>
+              <p className={`text-sm font-bold ${selected === question.correct ? "text-success-800" : "text-red-800"}`}>{selected === question.correct ? "Chính xác!" : "Chưa đúng. Thử tìm hiểu nhé."}</p>
               <p className="mt-1 text-sm leading-6 text-secondary">{question.explanation}</p>
             </>}
           </div>
@@ -119,7 +119,7 @@ export default function LandingPage() {
         <div className="relative mt-10">
           <svg aria-hidden="true" viewBox="0 0 1200 120" preserveAspectRatio="none" className="pointer-events-none absolute -top-7 left-0 hidden h-28 w-full md:block">
             <path d="M60 70 C250 -35 340 125 600 60 S940 5 1140 65" fill="none" stroke="#94a3b8" strokeWidth="2" strokeDasharray="4 9" />
-            <path className="journey-line-draw" pathLength="1" d="M60 70 C250 -35 340 125 600 60 S940 5 1140 65" fill="none" stroke="#047857" strokeWidth="2" />
+            <path className="journey-line-draw" pathLength="1" d="M60 70 C250 -35 340 125 600 60 S940 5 1140 65" fill="none" stroke="rgb(var(--ws-primary-700))" strokeWidth="2" />
           </svg>
           <div className="relative grid items-start gap-5 md:grid-cols-3">
             {geo10Parts.map((part, index) => {

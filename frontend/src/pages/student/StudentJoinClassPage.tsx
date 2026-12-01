@@ -159,7 +159,7 @@ export default function StudentJoinClassPage() {
           <input value={studentCode} onChange={(event) => setStudentCode(event.target.value)} className="mt-2 h-12 w-full rounded-lg border border-line px-4" />
         </label>
         {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-        {success && <p role="status" className="text-sm text-emerald">{success}</p>}
+        {success && <p role="status" className="text-sm text-success-700">{success}</p>}
         {statusLoading && <p role="status" className="text-sm text-secondary">Đang tải trạng thái yêu cầu…</p>}
         {statusError && <div role="alert" className="text-sm text-red-600">{statusError} <button type="button" onClick={() => void loadStatus()} className="font-bold underline">Thử lại</button></div>}
         <button type="submit" disabled={isSubmitLocked} className={`min-h-12 rounded-xl px-6 py-3 text-sm font-bold transition ${isSubmitLocked ? "cursor-not-allowed bg-slate-200 text-slate-500" : "bg-emerald text-white hover:opacity-90"}`}>

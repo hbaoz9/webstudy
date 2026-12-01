@@ -1,0 +1,88 @@
+/* WebStudy visual settings. Edit this file to adjust the shared palette and shape. */
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Medium.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-SemiBold.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Bold.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-ExtraBold.woff2") format("woff2"); font-style: normal; font-weight: 800; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Black.woff2") format("woff2"); font-style: normal; font-weight: 900; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Italic.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-MediumItalic.woff2") format("woff2"); font-style: italic; font-weight: 500; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-SemiBoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 600; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-BoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 700; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-ExtraBoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 800; font-display: swap; }
+@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-BlackItalic.woff2") format("woff2"); font-style: italic; font-weight: 900; font-display: swap; }
+
+:root {
+  --font-ui: "Be Vietnam Pro", system-ui, sans-serif;
+
+  /* RGB channels keep Tailwind opacity classes such as bg-primary/10 working. */
+  --ws-ink: 15 23 42;
+  --ws-canvas: 248 250 252;
+  --ws-surface: 255 255 255;
+  --ws-border: 226 232 240;
+  --ws-line: var(--ws-border);
+  --ws-secondary: 71 85 105;
+  --ws-muted: 100 116 139;
+  --ws-brand-secondary: 37 99 235;
+  --ws-accent: 245 158 11;
+
+  --ws-slate-50: 248 250 252;
+  --ws-slate-100: 241 245 249;
+  --ws-slate-200: 226 232 240;
+  --ws-slate-300: 203 213 225;
+  --ws-slate-400: 148 163 184;
+  --ws-slate-500: 100 116 139;
+  --ws-slate-600: 71 85 105;
+  --ws-slate-700: 51 65 85;
+  --ws-slate-800: 30 41 59;
+  --ws-slate-900: 15 23 42;
+  --ws-slate-950: 2 6 23;
+
+  /* Ocean Teal: primary is the 700 shade. The 500/600 shades stay dark
+     enough for existing white-on-color buttons. */
+  --ws-primary-50: 240 253 250;
+  --ws-primary-100: 204 251 241;
+  --ws-primary-200: 153 246 228;
+  --ws-primary-300: 94 234 212;
+  --ws-primary-400: 45 212 191;
+  --ws-primary-500: var(--ws-primary-700);
+  --ws-primary-600: var(--ws-primary-700);
+  --ws-primary-700: 15 118 110;
+  --ws-primary-800: 17 94 89;
+  --ws-primary-900: 19 78 74;
+  --ws-primary-950: 4 47 46;
+
+  /* Positive status remains green, independent of the teal brand. */
+  --ws-success-50: 236 253 245;
+  --ws-success-100: 209 250 229;
+  --ws-success-200: 167 243 208;
+  --ws-success-300: 110 231 183;
+  --ws-success-400: 52 211 153;
+  --ws-success-500: 16 185 129;
+  --ws-success-600: 5 150 105;
+  --ws-success-700: 4 120 87;
+  --ws-success-800: 6 95 70;
+  --ws-success-900: 6 78 59;
+  --ws-success-950: 2 44 34;
+
+  --ws-amber-50: 255 251 235;
+  --ws-amber-100: 254 243 199;
+  --ws-amber-200: 253 230 138;
+  --ws-amber-300: 252 211 77;
+  --ws-amber-400: 251 191 36;
+  --ws-amber-500: var(--ws-accent);
+  --ws-amber-600: 217 119 6;
+  --ws-amber-700: 180 83 9;
+  --ws-amber-800: 146 64 14;
+  --ws-amber-900: 120 53 15;
+  --ws-amber-950: 69 26 3;
+
+  --ws-page-max-width: 1280px;
+  --ws-page-gutter: 20px;
+  --ws-page-gutter-wide: 40px;
+  --ws-radius-lg: 0.5rem;
+  --ws-radius-xl: 0.75rem;
+  --ws-radius-2xl: 1rem;
+  --ws-radius-3xl: 1.5rem;
+  --ws-shadow-card: 0 8px 24px rgb(var(--ws-ink) / 0.06);
+}

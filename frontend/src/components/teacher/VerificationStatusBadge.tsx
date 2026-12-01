@@ -18,7 +18,7 @@ const statusConfig = {
     label: 'Mã khớp danh sách lớp',
     icon: CheckCircle2,
     className:
-      'border-emerald/30 bg-emerald/10 text-emerald',
+      'border-success/30 bg-success-50 text-success-700',
   },
 
   unverified: {

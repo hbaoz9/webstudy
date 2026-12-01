@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'dark';
+type ButtonVariant = 'primary' | 'secondary' | 'accent' | 'outline' | 'dark';
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   children: ReactNode;
@@ -8,8 +8,9 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<ButtonVariant, string> = {
-  primary: 'bg-emerald text-white hover:bg-emerald/90',
-  secondary: 'bg-amber text-ink hover:bg-amber/90',
+  primary: 'bg-primary text-white hover:bg-primary-800',
+  secondary: 'bg-brand-secondary text-white hover:bg-blue-700',
+  accent: 'bg-accent text-ink hover:bg-amber-400',
   outline: 'border border-line bg-white text-ink hover:bg-canvas',
   dark: 'bg-ink text-white hover:bg-ink/90',
 };

@@ -339,7 +339,7 @@ export function TeacherJoinRequestsSection({ classroomId, archived, onMembership
             <button type="button" onClick={recheckBulkApproval} className="min-h-11 rounded-full border border-emerald px-5 text-sm font-bold text-emerald">Kiểm tra lại</button>
           </div>}
           {bulkStep === "result" && bulkResult && <div className="space-y-4">
-            <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 font-bold text-emerald-800">Đã duyệt: {bulkResult.approvedCount} · Bỏ qua: {bulkResult.skippedCount}</p>
+            <p role="status" className="rounded-xl border border-success-200 bg-success-50 p-4 font-bold text-success-800">Đã duyệt: {bulkResult.approvedCount} · Bỏ qua: {bulkResult.skippedCount}</p>
             {bulkResult.skippedCount > 0 && <div>
               <h4 className="text-sm font-bold text-ink">Yêu cầu cần kiểm tra lại</h4>
               <ul className="mt-2 space-y-2">{bulkResult.results.filter((entry) => entry.status === "skipped").map((entry) => <li key={entry.requestId} className="rounded-xl bg-canvas p-3 text-sm text-secondary">
@@ -383,7 +383,7 @@ export function TeacherJoinRequestsSection({ classroomId, archived, onMembership
             <details className="group">
               <summary className="grid min-h-11 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 font-semibold text-ink md:grid-cols-[minmax(0,1fr)_7rem_10rem]">
                 <span className="min-w-0 break-words">{request.studentName}</span>
-                <span className={request.status === "approved" ? "text-left text-emerald" : "text-left text-red-600"}>{request.status === "approved" ? "Đã duyệt" : "Bị từ chối"}</span>
+                <span className={request.status === "approved" ? "text-left text-success-700" : "text-left text-red-600"}>{request.status === "approved" ? "Đã duyệt" : "Bị từ chối"}</span>
                 <time dateTime={request.requestedAt} className="col-span-2 text-xs font-normal text-secondary md:col-span-1 md:text-right">{new Date(request.requestedAt).toLocaleString("vi-VN")}</time>
               </summary>
               <div className="space-y-1 pb-2 pt-1 text-xs text-secondary">

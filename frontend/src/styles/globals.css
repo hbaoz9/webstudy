@@ -1,25 +1,10 @@
-/* WebStudy typography: change --font-ui here to switch the whole interface. */
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Regular.woff2") format("woff2"); font-style: normal; font-weight: 400; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Medium.woff2") format("woff2"); font-style: normal; font-weight: 500; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-SemiBold.woff2") format("woff2"); font-style: normal; font-weight: 600; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Bold.woff2") format("woff2"); font-style: normal; font-weight: 700; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-ExtraBold.woff2") format("woff2"); font-style: normal; font-weight: 800; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Black.woff2") format("woff2"); font-style: normal; font-weight: 900; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-Italic.woff2") format("woff2"); font-style: italic; font-weight: 400; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-MediumItalic.woff2") format("woff2"); font-style: italic; font-weight: 500; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-SemiBoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 600; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-BoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 700; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-ExtraBoldItalic.woff2") format("woff2"); font-style: italic; font-weight: 800; font-display: swap; }
-@font-face { font-family: "Be Vietnam Pro"; src: url("/fonts/be-vietnam-pro/BeVietnamPro-BlackItalic.woff2") format("woff2"); font-style: italic; font-weight: 900; font-display: swap; }
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 :root {
-  --font-ui: "Be Vietnam Pro", system-ui, sans-serif;
-  color: #0f1e36;
-  background: #f8fafc;
+  color: rgb(var(--ws-ink));
+  background: rgb(var(--ws-canvas));
   font-family: var(--font-ui);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -64,19 +49,19 @@ img {
 }
 
 .container-page {
-  width: min(1280px, calc(100% - 40px));
+  width: min(var(--ws-page-max-width), calc(100% - var(--ws-page-gutter) - var(--ws-page-gutter)));
   margin-inline: auto;
 }
 
 @media (min-width: 768px) {
   .container-page {
-    width: min(1280px, calc(100% - 80px));
+    width: min(var(--ws-page-max-width), calc(100% - var(--ws-page-gutter-wide) - var(--ws-page-gutter-wide)));
   }
 }
 
 /* Public homepage motion is decorative and never required to access content. */
 .landing-page :is(a, button, input, [role="tabpanel"]):focus-visible {
-  outline: 2px solid #047857;
+  outline: 2px solid rgb(var(--ws-primary-700));
   outline-offset: 4px;
 }
 @media (prefers-reduced-motion: no-preference) {

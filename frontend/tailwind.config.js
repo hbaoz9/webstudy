@@ -1,5 +1,10 @@
 import colors from 'tailwindcss/colors.js';
 
+const themeColor = (name) => `rgb(var(--ws-${name}) / <alpha-value>)`;
+const colorScale = (name, shades) => Object.fromEntries(
+  Object.keys(shades).map((shade) => [shade, themeColor(`${name}-${shade}`)]),
+);
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
@@ -9,16 +14,31 @@ export default {
         sans: ['var(--font-ui)'],
       },
       colors: {
-        ink: '#0F1E36',
-        emerald: { ...colors.emerald, DEFAULT: '#10B981' },
-        amber: { ...colors.amber, DEFAULT: '#F59E0B' },
-        canvas: '#F8FAFC',
-        line: '#E2E8F0',
-        secondary: '#475569',
-        muted: '#94A3B8'
+        ink: themeColor('ink'),
+        primary: { ...colorScale('primary', colors.teal), DEFAULT: themeColor('primary-700') },
+        // Existing emerald utilities are a compatibility alias for the brand color.
+        emerald: { ...colorScale('primary', colors.teal), DEFAULT: themeColor('primary-700') },
+        success: { ...colorScale('success', colors.emerald), DEFAULT: themeColor('success-700') },
+        'brand-secondary': themeColor('brand-secondary'),
+        accent: themeColor('accent'),
+        amber: { ...colorScale('amber', colors.amber), DEFAULT: themeColor('accent') },
+        blue: { ...colors.blue, 600: themeColor('brand-secondary') },
+        canvas: themeColor('canvas'),
+        surface: themeColor('surface'),
+        line: themeColor('line'),
+        border: themeColor('border'),
+        secondary: themeColor('secondary'),
+        muted: themeColor('muted'),
+        slate: colorScale('slate', colors.slate),
+      },
+      borderRadius: {
+        lg: 'var(--ws-radius-lg)',
+        xl: 'var(--ws-radius-xl)',
+        '2xl': 'var(--ws-radius-2xl)',
+        '3xl': 'var(--ws-radius-3xl)',
       },
       boxShadow: {
-        card: '0 8px 24px rgba(15, 30, 54, 0.06)',
+        card: 'var(--ws-shadow-card)',
       },
     },
   },
