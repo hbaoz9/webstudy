@@ -17,7 +17,7 @@ class TeacherAssessmentController extends Controller
             'page' => 'sometimes|integer|min:1', 'perPage' => 'sometimes|integer|min:1|max:100',
             'q' => 'sometimes|string|max:100', 'sort' => 'sometimes|in:newest,title',
         ])->validate();
-        $query = Assessment::query()->where('teacher_id', $request->user()->id);
+        $query = Assessment::query()->where('teacher_id', $request->user()->id)->withExists('distributions');
         if (!empty($data['q'])) $query->where('title', 'like', '%'.str_replace(['%', '_'], ['\\%', '\\_'], trim($data['q'])).'%');
         if (($data['sort'] ?? 'newest') === 'title') $query->orderBy('title');
         else $query->orderByDesc('updated_at');
@@ -132,6 +132,7 @@ class TeacherAssessmentController extends Controller
     private function assessment(Assessment $assessment): array
     {
         return ['id' => $assessment->id, 'title' => $assessment->title, 'version' => $assessment->version,
+            'canDelete' => !($assessment->distributions_exists ?? $assessment->distributions()->exists()),
             'createdAt' => $assessment->created_at?->toISOString(), 'updatedAt' => $assessment->updated_at?->toISOString(),
             'revisions' => $assessment->relationLoaded('revisions') ? $assessment->revisions->map(fn ($r) => $this->revision($r))->all() : null];
     }

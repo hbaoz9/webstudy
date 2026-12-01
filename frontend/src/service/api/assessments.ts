@@ -14,7 +14,7 @@ export type AssessmentRevision = {
   version: number; totalPoints: string; publishedAt: string | null; questions: RevisionQuestion[] | null;
 };
 export type Assessment = {
-  id: string; title: string; version: number; createdAt: string; updatedAt: string;
+  id: string; title: string; version: number; canDelete: boolean; createdAt: string; updatedAt: string;
   revisions: AssessmentRevision[] | null;
 };
 export type AssessmentPage = { data: Assessment[]; links: { next: string | null }; meta: { currentPage: number; lastPage: number; total: number } };
@@ -22,7 +22,11 @@ type One<T> = { data: T };
 const assessmentPath = (id: string) => `/teacher/assessments/${encodeURIComponent(id)}`;
 const revisionPath = (id: string) => `/teacher/revisions/${encodeURIComponent(id)}`;
 
-export const listAssessments = (page = 1) => apiGet<AssessmentPage>(`/teacher/assessments?page=${page}`);
+export const listAssessments = (page = 1, q = "") => {
+  const params = new URLSearchParams({ page: String(page) });
+  if (q.trim()) params.set("q", q.trim());
+  return apiGet<AssessmentPage>(`/teacher/assessments?${params}`);
+};
 export const getAssessment = (id: string) => apiGet<One<Assessment>>(assessmentPath(id)).then(r => r.data);
 export const createAssessment = (title: string, instructions: string) => apiRequest<One<Assessment>>("/teacher/assessments", "POST", { title, instructions }).then(r => r.data);
 export const updateAssessment = (id: string, title: string, expectedVersion: number) => apiRequest<One<Assessment>>(assessmentPath(id), "PATCH", { title, expectedVersion }).then(r => r.data);

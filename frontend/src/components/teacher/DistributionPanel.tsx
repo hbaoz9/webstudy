@@ -17,7 +17,8 @@ const statusLabels: Record<Distribution["status"], string> = {
 };
 
 type Props = { revisionId?: string; assessmentId?: string; classId?: string | null; initialDistributionId?: string | null;
-  onDirtyChange?: (dirty: boolean) => void; onCreated?: () => void; showForm?: boolean; targetTab?: "grading" | "results" };
+  onDirtyChange?: (dirty: boolean) => void; onCreated?: () => void; showForm?: boolean; targetTab?: "grading" | "results";
+  searchQuery?: string };
 
 function localDateTime(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(value);
@@ -47,18 +48,15 @@ export function DistributionPanel(props: Props) {
   return <DistributionPanelForOwner key={session?.userId ?? "none"} {...props} />;
 }
 
-function DistributionPanelForOwner({ revisionId, assessmentId, classId, initialDistributionId, onDirtyChange, onCreated, showForm = true, targetTab }: Props) {
+function DistributionPanelForOwner({ revisionId, assessmentId, classId, initialDistributionId, onDirtyChange, onCreated, showForm = true, targetTab, searchQuery = "" }: Props) {
   const navigate = useNavigate();
   const [classes, setClasses] = useState<TeacherClassroom[]>([]);
   const [items, setItems] = useState<Distribution[]>([]);
   const [page, setPage] = useState(1);
   const [lastPage, setLastPage] = useState(1);
   const [selectedIds, setSelectedIds] = useState<string[]>(classId ? [classId] : []);
-  const [opensAt, setOpensAt] = useState("");
   const [deadlineAt, setDeadlineAt] = useState("");
   const [minutes, setMinutes] = useState("45");
-  const [maxAttempts, setMaxAttempts] = useState("1");
-  const [deadlinePolicy, setDeadlinePolicy] = useState<"" | DistributionInput["deadlinePolicy"]>("");
   const [preview, setPreview] = useState<DistributionPreview | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -66,31 +64,37 @@ function DistributionPanelForOwner({ revisionId, assessmentId, classId, initialD
   const [listError, setListError] = useState("");
   const [notice, setNotice] = useState("");
   const [createUncertain, setCreateUncertain] = useState(false);
+  const listGeneration = useRef(0);
   const createKey = useRef<string | null>(null);
-  const configDirty = Boolean(revisionId && (opensAt || deadlineAt || minutes !== "45" || maxAttempts !== "1" || deadlinePolicy ||
+  const configDirty = Boolean(revisionId && (deadlineAt || minutes !== "45" ||
     selectedIds.length !== (classId ? 1 : 0) || (classId && selectedIds[0] !== classId)));
   useEffect(() => { onDirtyChange?.(configDirty); }, [onDirtyChange, configDirty]);
   useEffect(() => () => { onDirtyChange?.(false); }, [onDirtyChange]);
+  useEffect(() => { setPage(1); }, [searchQuery]);
+  const fetchList = useCallback(() => searchQuery.trim()
+    ? listDistributions(page, classId ?? undefined, assessmentId, searchQuery)
+    : listDistributions(page, classId ?? undefined, assessmentId), [page, classId, assessmentId, searchQuery]);
 
   const reload = useCallback(async () => {
-    const response = await listDistributions(page, classId ?? undefined, assessmentId);
+    const response = await fetchList();
     setItems(response.data); setLastPage(response.meta.lastPage); setListError("");
-  }, [page, classId, assessmentId]);
+  }, [fetchList]);
 
   useEffect(() => {
     let live = true;
+    const generation = ++listGeneration.current;
     setLoading(true); setListError("");
     setItems([]);
-    Promise.all([listTeacherClassrooms(), listDistributions(page, classId ?? undefined, assessmentId)])
+    Promise.all([revisionId && showForm ? listTeacherClassrooms() : Promise.resolve([]), fetchList()])
       .then(([classrooms, response]) => {
-        if (!live) return;
+        if (!live || generation !== listGeneration.current) return;
         setClasses(classrooms.filter(c => c.status === "active"));
         setItems(response.data); setLastPage(response.meta.lastPage);
       })
-      .catch(() => { if (live) setListError("Không thể tải bài đã giao. Vui lòng thử lại."); })
-      .finally(() => { if (live) setLoading(false); });
+      .catch(() => { if (live && generation === listGeneration.current) setListError("Không thể tải bài đã giao. Vui lòng thử lại."); })
+      .finally(() => { if (live && generation === listGeneration.current) setLoading(false); });
     return () => { live = false; };
-  }, [page, classId, assessmentId]);
+  }, [fetchList, revisionId, showForm]);
 
   useEffect(() => { if (classId) setSelectedIds([classId]); }, [classId]);
   useEffect(() => {
@@ -99,17 +103,15 @@ function DistributionPanelForOwner({ revisionId, assessmentId, classId, initialD
   const invalidatePreview = () => { setPreview(null); createKey.current = null; };
 
   const input = useMemo((): DistributionInput | null => {
-    if (!revisionId || selectedIds.length === 0 || !deadlineAt || !deadlinePolicy) return null;
+    if (!revisionId || selectedIds.length === 0 || !deadlineAt) return null;
     const duration = Number(minutes);
-    const attempts = Number(maxAttempts);
-    if (!Number.isInteger(duration) || duration < 1 || duration > 240 || !Number.isInteger(attempts) || attempts < 1 || attempts > 5) return null;
+    if (!Number.isInteger(duration) || duration < 1 || duration > 240) return null;
     const deadline = localDateTime(deadlineAt);
-    const opens = opensAt ? localDateTime(opensAt) : null;
-    if (!deadline || (opensAt && !opens) || (opens && opens >= deadline) || deadline <= new Date()) return null;
-    return { revisionId, classroomIds: selectedIds, opensAt: opens?.toISOString() ?? null,
+    if (!deadline || deadline <= new Date()) return null;
+    return { revisionId, classroomIds: selectedIds, opensAt: null,
       deadlineAt: deadline.toISOString(), timeLimitSeconds: duration * 60,
-      maxAttempts: attempts, deadlinePolicy };
-  }, [revisionId, selectedIds, opensAt, deadlineAt, minutes, maxAttempts, deadlinePolicy]);
+      maxAttempts: 1, deadlinePolicy: "HARD_DEADLINE" };
+  }, [revisionId, selectedIds, deadlineAt, minutes]);
 
   async function doPreview() {
     if (!input) return;
@@ -128,7 +130,7 @@ function DistributionPanelForOwner({ revisionId, assessmentId, classId, initialD
     try {
       const created = await createDistributions({ ...input, overlapConfirmationToken: preview.overlapConfirmationToken }, key);
       createKey.current = null; setPreview(null); setCreateUncertain(false);
-      setOpensAt(""); setDeadlineAt(""); setMinutes("45"); setMaxAttempts("1"); setDeadlinePolicy("");
+      setDeadlineAt(""); setMinutes("45");
       setSelectedIds(classId ? [classId] : []);
       setNotice(`Đã giao bài cho ${created.distributions.length} lớp.`);
       onCreated?.();
@@ -160,20 +162,15 @@ function DistributionPanelForOwner({ revisionId, assessmentId, classId, initialD
           invalidatePreview(); setSelectedIds(ids => event.target.checked ? [...ids, item.id] : ids.filter(id => id !== item.id));
         }} />{item.name}</label>)}</div>{selectedIds.length === 0 && <p className="mt-1 text-xs text-red-700">Chọn ít nhất một lớp.</p>}</fieldset>
       <div className="grid gap-3 sm:grid-cols-2">
-        <DateTimeField label="Mở lúc (để trống để mở ngay)" disabled={createUncertain} value={opensAt} onChange={value => { invalidatePreview(); setOpensAt(value); }} error={opensAt && !localDateTime(opensAt) ? "Nhập ngày và giờ mở hợp lệ." : undefined} />
-        <DateTimeField label="Hạn kết thúc" disabled={createUncertain} value={deadlineAt} onChange={value => { invalidatePreview(); setDeadlineAt(value); }} error={!deadlineAt ? "Chọn hạn kết thúc." : !localDateTime(deadlineAt) || localDateTime(deadlineAt)! <= new Date() ? "Hạn kết thúc phải là thời điểm hợp lệ trong tương lai." : undefined} />
+        <DateTimeField label="Hạn nộp" disabled={createUncertain} value={deadlineAt} onChange={value => { invalidatePreview(); setDeadlineAt(value); }} error={!deadlineAt ? "Chọn hạn nộp." : !localDateTime(deadlineAt) || localDateTime(deadlineAt)! <= new Date() ? "Hạn nộp phải là thời điểm hợp lệ trong tương lai." : undefined} />
         <label className="text-sm">Thời lượng mỗi lượt (phút)<input className="mt-1 block min-h-11 w-full rounded-xl border border-line px-3" type="number" min={1} max={240} disabled={createUncertain} value={minutes} onChange={event => { invalidatePreview(); setMinutes(event.target.value); }} />{(!Number.isInteger(Number(minutes)) || Number(minutes) < 1 || Number(minutes) > 240) && <span className="mt-1 block text-xs text-red-700">Nhập từ 1 đến 240 phút.</span>}</label>
-        <label className="text-sm">Số lượt làm<input className="mt-1 block min-h-11 w-full rounded-xl border border-line px-3" type="number" min={1} max={5} disabled={createUncertain} value={maxAttempts} onChange={event => { invalidatePreview(); setMaxAttempts(event.target.value); }} />{(!Number.isInteger(Number(maxAttempts)) || Number(maxAttempts) < 1 || Number(maxAttempts) > 5) && <span className="mt-1 block text-xs text-red-700">Nhập từ 1 đến 5 lượt.</span>}</label>
       </div>
-      <label className="block text-sm">Khi đến hạn<select className="mt-1 block min-h-11 w-full rounded-xl border border-line px-3" disabled={createUncertain} value={deadlinePolicy} onChange={event => { invalidatePreview(); setDeadlinePolicy(event.target.value as typeof deadlinePolicy); }}>
-        <option value="">Chọn chính sách</option><option value="HARD_DEADLINE">Đến hạn kết thúc, lượt làm phải dừng dù chưa hết thời lượng.</option>
-        <option value="FINISH_STARTED_ATTEMPT">Người đã bắt đầu hợp lệ trước hạn được làm hết thời lượng đã cấp.</option>
-      </select>{!deadlinePolicy && <span className="mt-1 block text-xs text-red-700">Chọn cách xử lý khi đến hạn.</span>}</label>
-      {!input && <p className="text-sm text-amber-700" role="status">Chọn ít nhất một lớp, hạn kết thúc trong tương lai, thời lượng từ 1–240 phút, số lượt từ 1–5 và chính sách khi đến hạn. Giờ mở phải trước hạn kết thúc.</p>}
+      <p className="text-xs text-secondary">Mở ngay sau khi giao · 1 lượt làm · kết thúc đúng hạn · lấy điểm cao nhất.</p>
+      {!input && <p className="text-sm text-amber-700" role="status">Chọn ít nhất một lớp, hạn nộp trong tương lai và thời lượng từ 1–240 phút.</p>}
       <button type="button" className={secondary} disabled={busy || !input} onClick={() => void doPreview()} title={!input ? "Hoàn tất các thông tin giao bài trước khi xem lịch" : undefined}>Xem trước lịch giao</button>
       {preview && <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm" role="status">
-        <p>{preview.revision.title} · {preview.revision.questionCount} câu · {selectedIds.length} lớp</p>
-        <p>Hạn: {new Date(input!.deadlineAt).toLocaleString("vi-VN")}</p>
+        <p>{preview.revision.title} · {preview.revision.questionCount} câu · {preview.classrooms.map(item => item.name).join(", ")}</p>
+        <p>Mở ngay · Hạn nộp {new Date(input!.deadlineAt).toLocaleString("vi-VN")} · {minutes} phút · 1 lượt</p>
         {preview.overlaps.length > 0 && <p role="alert">Có {preview.overlaps.length} lịch trùng. Cần xác nhận riêng khi giao.</p>}
         {preview.creationEnabled ? <button type="button" className={button} disabled={busy} onClick={() => void create()}>Giao bài</button>
           : <p>Tính năng giao bài chưa được mở sử dụng. Có thể xem trước nhưng chưa tạo bài giao.</p>}

@@ -52,8 +52,8 @@ function readableAnswer(question: PublicQuestion, answer: Answer): string {
   return answer.text || "Chưa trả lời";
 }
 
-export function TeacherAttemptPanel({ distribution, initialOpen = false, activeSection }: {
-  distribution: Distribution; initialOpen?: boolean; activeSection?: "grading" | "results" | "settings" }) {
+export function TeacherAttemptPanel({ distribution, initialOpen = false, activeSection, showAdvanced = true }: {
+  distribution: Distribution; initialOpen?: boolean; activeSection?: "grading" | "results" | "settings"; showAdvanced?: boolean }) {
   const [open, setOpen] = useState(initialOpen);
   const [items, setItems] = useState<TeacherAttemptSummary[]>([]);
   const [exceptions, setExceptions] = useState<StudentException[]>([]);
@@ -307,7 +307,7 @@ export function TeacherAttemptPanel({ distribution, initialOpen = false, activeS
   return <section className="mt-4 space-y-4 rounded-xl border border-line bg-slate-50 p-4" aria-label="Theo dõi và chấm bài">
     {!open ? <button className={secondary} onClick={() => { setOpen(true); void load(1); }}>Theo dõi lượt làm và chấm bài</button> : <>
       {!activeSection && <nav aria-label="Khu vực bài đã giao" className="flex flex-wrap gap-2">
-        {(["grading", "results", "settings"] as const).map(value => <button key={value} type="button"
+        {(["grading", "results", ...(showAdvanced ? ["settings" as const] : [])] as const).map(value => <button key={value} type="button"
           className={section === value ? `${secondary} border-emerald-600 bg-emerald-50` : secondary}
           aria-current={section === value ? "page" : undefined} onClick={() => setSection(value)}>
           {value === "grading" ? "Chấm bài" : value === "results" ? "Kết quả & Công bố" : "Cài đặt & Thao tác nâng cao"}
@@ -381,7 +381,7 @@ export function TeacherAttemptPanel({ distribution, initialOpen = false, activeS
         <button className={secondary} disabled={resultsLoading || resultsPage >= resultsLastPage} onClick={() => void loadResults(resultsPage + 1, resultsQuery, resultsStatus)}>Sau</button>
       </div>}
       </section>}
-      {currentSection === "settings" && <section className="space-y-3 rounded-xl bg-white p-4" aria-label="Ngoại lệ học sinh">
+      {showAdvanced && currentSection === "settings" && <section className="space-y-3 rounded-xl bg-white p-4" aria-label="Ngoại lệ học sinh">
         <h5 className="font-bold">Ngoại lệ học sinh</h5>
       <div className="flex flex-wrap items-end gap-2 rounded-xl bg-white p-3">
         <label className="text-sm">Tìm học sinh trong lớp<input className="mt-1 block min-h-11 rounded-xl border border-line px-3"
@@ -413,20 +413,20 @@ export function TeacherAttemptPanel({ distribution, initialOpen = false, activeS
             <button className={secondary} disabled={busy || !points[question.id] || detail.version === undefined} onClick={() => void saveGrade(question)}>Lưu điểm</button>
             <button className={secondary} disabled={busy || !points[question.id] || detail.version === undefined} onClick={() => void saveGrade(question, true)}>Lưu & chấm bài tiếp theo</button>
           </div>}
-          <details className="mt-3"><summary className="cursor-pointer text-secondary">Thao tác nâng cao cho câu hỏi</summary>
+          {showAdvanced && <details className="mt-3"><summary className="cursor-pointer text-secondary">Thao tác nâng cao cho câu hỏi</summary>
           <button className={`${destructive} mt-3`} disabled={busy} onClick={() => {
             const reason = promptReason("Lý do vô hiệu câu hỏi cho toàn bộ đề:");
             if (reason && window.confirm("Toàn bộ lượt làm của các lớp dùng phiên bản đề này sẽ được chấm lại. Tiếp tục?"))
               void command(`invalidate:${detail.revisionId}:${question.id}`, key => invalidateRevisionQuestion(detail.revisionId, question.id, reason, key));
           }}>Vô hiệu câu và chấm lại</button>
-          </details>
+          </details>}
         </article>)}
-        <details><summary className="cursor-pointer text-secondary">Thao tác nâng cao cho lượt làm</summary>
+        {showAdvanced && <details><summary className="cursor-pointer text-secondary">Thao tác nâng cao cho lượt làm</summary>
         <div className="flex flex-wrap gap-2">
           <button className={secondary} disabled={busy || detail.status !== "IN_PROGRESS" || distribution.lifecycleStatus !== "active"} onClick={extend}>Gia hạn lượt</button>
           <button className={destructive} disabled={busy || detail.status === "REVOKED" || detail.status === "CANCELLED"} onClick={revoke}>Thu hồi lượt</button>
         </div>
-        </details>
+        </details>}
       </div>}
     </>}
   </section>;

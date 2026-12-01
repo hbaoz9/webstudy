@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TeacherAssessmentsPage from "./TeacherAssessmentsPage";
-import { createAssessment, createRevision, getAssessment, getRevision, listAssessments, publishRevision, saveDraft } from "../../service/api/assessments";
+import { createAssessment, createRevision, deleteAssessment, getAssessment, getRevision, listAssessments, publishRevision, saveDraft } from "../../service/api/assessments";
 import { getTeacherQuestion, listTeacherQuestions } from "../../service/api/questions";
 
 vi.mock("./TeacherCreateQuestionPage", () => ({ default: ({ onCreated, onDirtyChange }: { onCreated: (question: object) => Promise<void>; onDirtyChange: (dirty: boolean) => void }) =>
@@ -31,7 +31,7 @@ const manyQuestions = (count: number) => Array.from({ length: count }, (_, index
   ...snapshot, id: `snapshot-${index + 1}`, sourceQuestionId: `bank-${index + 1}`, position: index + 1,
   publicContent: { content: `Question ${index + 1} unique`, options: [{ id: `option-${index + 1}`, text: `Answer ${index + 1}` }] },
 }));
-const assessment = { id: "a", title: "Exam", version: 1, revisions: [{ id: "r", status: "draft", revisionNo: 1 }] };
+const assessment = { id: "a", title: "Exam", version: 1, canDelete: true, revisions: [{ id: "r", status: "draft", revisionNo: 1 }] };
 let host: HTMLDivElement;
 let root: Root;
 function button(label: string) { const found = [...host.querySelectorAll("button")].find(b => b.textContent?.trim() === label); if (!found) throw new Error(label); return found; }
@@ -56,6 +56,8 @@ async function render(initialEntry = "/teacher/assessments/a?edit=1") {
 describe("assessment draft UI", () => {
   beforeEach(() => {
     vi.clearAllMocks(); vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    HTMLDialogElement.prototype.showModal = function () { this.setAttribute("open", ""); };
+    HTMLDialogElement.prototype.close = function () { this.removeAttribute("open"); };
     sessionStorage.clear();
     vi.mocked(getAssessment).mockResolvedValue(assessment as never);
     vi.mocked(getRevision).mockResolvedValue(draft as never);
@@ -65,20 +67,32 @@ describe("assessment draft UI", () => {
   });
   afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
 
-  it("allocates objective and essay points to ten without changing the published snapshot", async () => {
+  it("edits individual points in a mixed exam without a fixed ten-point preset", async () => {
     vi.mocked(saveDraft).mockRejectedValue(new Error("offline"));
     vi.mocked(getRevision).mockResolvedValue({ ...draft, questions: [snapshot,
       { ...snapshot, id: "essay-snapshot", sourceQuestionId: "essay", position: 2, type: "essay_text",
         publicContent: { content: "Explain" } }] } as never);
     await render();
-    await act(async () => { button("6–4").click(); });
+    expect(host.textContent).not.toContain("Chia điểm nhanh");
+    const pointInputs = [...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Điểm câu"]')];
+    await act(async () => { setInput(pointInputs[0], "6"); setInput(pointInputs[1], "4"); });
     expect([...host.querySelectorAll<HTMLInputElement>('input[aria-label^="Điểm câu"]')].map(input => input.value)).toEqual(["6", "4"]);
     expect(host.textContent).toContain("Tổng điểm nháp: 10");
     await act(async () => { button("Lưu bản nháp").click(); });
     expect(saveDraft).toHaveBeenCalledWith("r", 1, "Exam", "", [
-      { revisionQuestionId: "sq", maxPoints: "6.000000" },
-      { revisionQuestionId: "essay-snapshot", maxPoints: "4.000000" },
+      { revisionQuestionId: "sq", maxPoints: "6" },
+      { revisionQuestionId: "essay-snapshot", maxPoints: "4" },
     ]);
+  });
+
+  it.each(["single_choice", "essay_text"])("allows a draft containing only %s questions", async type => {
+    vi.mocked(getRevision).mockResolvedValue({ ...draft, questions: [{ ...snapshot, type }] } as never);
+    vi.mocked(saveDraft).mockRejectedValue(new Error("offline"));
+    await render();
+    await act(async () => setInput(host.querySelector<HTMLInputElement>('input[aria-label="Điểm câu 1"]')!, "2.5"));
+    expect(host.textContent).toContain("Tổng điểm nháp: 2.5");
+    await act(async () => { button("Lưu bản nháp").click(); });
+    expect(saveDraft).toHaveBeenCalledWith("r", 1, "Exam", "", [{ revisionQuestionId: "sq", maxPoints: "2.5" }]);
   });
 
   it("shows a published assessment as an overview without draft wizard controls", async () => {
@@ -197,19 +211,14 @@ describe("assessment draft UI", () => {
     expect(host.textContent).toContain("Không thể hoàn tất thao tác");
   });
 
-  it("does not publish until confirmation and clones the published revision", async () => {
+  it("does not publish until confirmation and hides clone actions in the demo", async () => {
     vi.stubGlobal("confirm", vi.fn(() => false));
     await render();
     await goToStep(3);
     await act(async () => { button("Hoàn tất đề").click(); });
     expect(publishRevision).not.toHaveBeenCalled();
-    await act(async () => { host.querySelector("details summary")?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
-    vi.mocked(getRevision).mockResolvedValueOnce({ ...draft, status: "published", publishedAt: "2026-11-05", version: 2 } as never);
-    await act(async () => { button("Phiên bản 1 · Bản nháp").click(); });
-    vi.mocked(createRevision).mockResolvedValue({ ...draft, id: "r2", revisionNo: 2 } as never);
-    await goToStep(1);
-    await act(async () => { button("Tạo bản nháp từ đề này").click(); });
-    expect(createRevision).toHaveBeenCalledWith("a", "r");
+    expect(host.textContent).not.toContain("Tạo bản nháp từ đề này");
+    expect(createRevision).not.toHaveBeenCalled();
   });
 
   it("keeps the publish key when the response fails so retry is idempotent", async () => {
@@ -280,10 +289,11 @@ describe("assessment draft UI", () => {
     expect(sessionStorage.getItem("webstudy:assessment-inline:r")).toBeNull();
   });
 
-  it("shows Distribution as unavailable without sending a request", async () => {
+  it("keeps review scoped to the current draft and explains when assigning becomes available", async () => {
     await render();
     await goToStep(3);
-    expect(host.querySelector<HTMLButtonElement>('[aria-label="Giao bài — chưa khả dụng"]')?.disabled).toBe(true);
+    expect(host.querySelector('[aria-label="Bài đã giao"]')).toBeNull();
+    expect(host.textContent).toContain("Sau khi hoàn tất, bạn có thể mở trang chi tiết để giao bài cho lớp.");
     expect(publishRevision).not.toHaveBeenCalled();
   });
 
@@ -305,7 +315,8 @@ describe("assessment draft UI", () => {
   it("moves through three steps without saving and preserves unsaved information", async () => {
     await render("/teacher/assessments/a?step=1");
     expect(host.querySelector('nav[aria-label="Các bước soạn đề"] [aria-current="step"]')?.textContent).toContain("Thông tin");
-    expect(host.querySelector(".lg\\:grid-cols-2")).not.toBeNull();
+    expect(host.querySelector("#revision-title")).not.toBeNull();
+    expect(host.querySelector("details #assessment-title")).not.toBeNull();
     const input = host.querySelector<HTMLInputElement>("#revision-title")!;
     await act(async () => setInput(input, "Tên đề chưa lưu"));
     await act(async () => { button("Tiếp tục").click(); });
@@ -345,18 +356,103 @@ describe("assessment draft UI", () => {
     vi.mocked(listAssessments).mockResolvedValue({ data: [], meta: { lastPage: 1 } } as never);
     vi.mocked(createAssessment).mockResolvedValue({ ...assessment, id: "new-a" } as never);
     await render("/teacher/assessments");
+    expect(host.querySelector("#assessment-new-title")).toBeNull();
+    await act(async () => { button("Tạo bài mới").click(); });
     const input = host.querySelector<HTMLInputElement>("#assessment-new-title")!;
     await act(async () => setInput(input, "Đề mới"));
-    await act(async () => { button("Bắt đầu soạn").click(); });
+    await act(async () => { button("Tiếp tục soạn câu hỏi").click(); });
     expect(createAssessment).toHaveBeenCalledWith("Đề mới", "");
     expect(getAssessment).toHaveBeenCalledWith("new-a");
     expect(host.querySelector('nav[aria-label="Các bước soạn đề"] [aria-current="step"]')?.textContent).toContain("Thông tin");
   });
 
-  it("does not guess Draft or Published status from the summary-only list API", async () => {
+  it("does not create an empty assessment when the new form is cancelled", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [], meta: { lastPage: 1 } } as never);
+    await render("/teacher/assessments");
+    await act(async () => { button("Tạo bài mới").click(); });
+    await act(async () => { button("Hủy").click(); });
+    expect(createAssessment).not.toHaveBeenCalled();
+    expect(host.querySelector("#assessment-new-title")).toBeNull();
+  });
+
+  it("discards entered form data without creating an assessment when cancellation is confirmed", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [], meta: { lastPage: 1 } } as never);
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    await render("/teacher/assessments");
+    await act(async () => { button("Tạo bài mới").click(); });
+    await act(async () => setInput(host.querySelector<HTMLInputElement>("#assessment-new-title")!, "Chưa lưu"));
+    await act(async () => { button("Hủy").click(); });
+    expect(confirm).toHaveBeenCalled();
+    expect(createAssessment).not.toHaveBeenCalled();
+    expect(host.querySelector("#assessment-new-title")).toBeNull();
+  });
+
+  it("soft deletes a verified draft after confirmation and removes it from the visible list", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [assessment], meta: { lastPage: 1 } } as never);
+    vi.mocked(deleteAssessment).mockResolvedValue(undefined as never);
+    await render("/teacher/assessments");
+    await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tùy chọn đề Exam"]')?.click(); });
+    await act(async () => { button("Xóa đề").click(); });
+    expect(host.querySelector("dialog[open]")).not.toBeNull();
+    expect(deleteAssessment).not.toHaveBeenCalled();
+    await act(async () => { host.querySelector<HTMLDialogElement>("dialog")?.querySelectorAll("button").item(2)?.click(); });
+    expect(deleteAssessment).toHaveBeenCalledWith("a", 1);
+    expect(host.textContent).toContain("Chưa có đề nào");
+  });
+
+  it("keeps the draft and reports a backend failure", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [assessment], meta: { lastPage: 1 } } as never);
+    vi.mocked(deleteAssessment).mockRejectedValue(new Error("conflict"));
+    await render("/teacher/assessments");
+    await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tùy chọn đề Exam"]')?.click(); });
+    await act(async () => { button("Xóa đề").click(); });
+    await act(async () => { host.querySelector<HTMLDialogElement>("dialog")?.querySelectorAll("button").item(2)?.click(); });
+    expect(host.querySelector('[role="alert"]')?.textContent).toContain("Không thể xóa đề");
+    expect(host.textContent).toContain("Exam");
+    await act(async () => { button("Giữ lại").click(); });
+  });
+
+  it("offers deletion for published work without distributions", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [{ ...assessment, revisions: [{ id: "r", status: "published", revisionNo: 1 }] }], meta: { lastPage: 1 } } as never);
+    await render("/teacher/assessments");
+    await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Tùy chọn đề Exam"]')?.click(); });
+    await act(async () => { button("Xóa đề").click(); });
+    expect(host.querySelector("dialog[open]")?.textContent).toContain("Đề từng giao không thể xóa");
+    expect(deleteAssessment).not.toHaveBeenCalled();
+  });
+
+  it("does not offer deletion for an assessment with distributions", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [{ ...assessment, canDelete: false, revisions: [{ id: "r", status: "published", revisionNo: 1 }] }], meta: { lastPage: 1 } } as never);
+    await render("/teacher/assessments");
+    expect(host.querySelector('button[aria-label="Tùy chọn đề Exam"]')).toBeNull();
+  });
+
+  it("separates server-backed assessment and distribution tabs and searches assessment titles", async () => {
     vi.mocked(listAssessments).mockResolvedValue({ data: [{ ...assessment, revisions: null }], meta: { lastPage: 1 } } as never);
     await render("/teacher/assessments");
-    expect(host.textContent).toContain("Mở để xem bản nháp và các phiên bản");
+    expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Đề của tôi");
+    expect(host.querySelector('#assessment-tab-distributions')?.hasAttribute("hidden")).toBe(true);
+    const search = host.querySelector<HTMLInputElement>("#assessment-list-search")!;
+    await act(async () => setInput(search, "Exam"));
+    expect(listAssessments).toHaveBeenCalledWith(1, "Exam");
+    const fetchCount = vi.mocked(listAssessments).mock.calls.length;
+    await act(async () => { button("Bài đã giao").click(); });
+    expect(host.querySelector('[aria-label="Bài đã giao"]')).not.toBeNull();
+    expect(host.querySelector('#assessment-tab-distributions')?.hasAttribute("hidden")).toBe(false);
+    expect(host.querySelector('#assessment-tab-assessments')?.hasAttribute("hidden")).toBe(true);
+    expect(listAssessments).toHaveBeenCalledTimes(fetchCount);
+    expect(distributionPanelProps).toHaveBeenLastCalledWith(expect.objectContaining({ showForm: false, searchQuery: "" }));
+    await act(async () => { button("Đề của tôi").click(); });
+    expect(search.value).toBe("Exam");
+    expect(listAssessments).toHaveBeenCalledTimes(fetchCount);
+    expect(host.textContent).not.toContain("Mở bài tập cũ");
+  });
+
+  it("reads actual revision status when the summary-only list API omits it", async () => {
+    vi.mocked(listAssessments).mockResolvedValue({ data: [{ ...assessment, revisions: null }], meta: { lastPage: 1 } } as never);
+    await render("/teacher/assessments");
+    expect(getAssessment).toHaveBeenCalledWith("a");
+    expect(host.textContent).toContain("Bản nháp · 1 phiên bản");
     expect(host.textContent).not.toContain("Đề đã hoàn tất");
   });
 

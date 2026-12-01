@@ -7,6 +7,7 @@ use App\Models\User;
 use App\Models\ClassMembership;
 use App\Services\ClassMembershipService;
 use App\Services\DistributionService;
+use App\Services\AssessmentService;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,10 @@ flush();
 try {
     $teacher = User::findOrFail($input['teacherId']);
     $service = app(DistributionService::class);
-    if ($input['action'] === 'leave') {
+    if ($input['action'] === 'deleteAssessment') {
+        app(AssessmentService::class)->delete($teacher, $input['assessmentId'], $input['version']);
+        echo json_encode(['status' => 204, 'pid' => $pid])."\n";
+    } elseif ($input['action'] === 'leave') {
         $member = ClassMembership::findOrFail($input['membershipId']);
         app(ClassMembershipService::class)->leave(User::findOrFail($input['studentId']), $member);
         echo json_encode(['status' => 200, 'membership' => $member->fresh()->status, 'pid' => $pid])."\n";
@@ -46,6 +50,8 @@ try {
     $response = $exception->getResponse();
     echo json_encode(['status' => $response->getStatusCode(),
         'code' => $response->getData(true)['code'] ?? null, 'pid' => $pid])."\n";
+} catch (\Symfony\Component\HttpKernel\Exception\HttpExceptionInterface $exception) {
+    echo json_encode(['status' => $exception->getStatusCode(), 'pid' => $pid])."\n";
 } catch (Throwable $exception) {
     echo json_encode(['status' => 500, 'errorClass' => get_class($exception), 'pid' => $pid])."\n";
     exit(1);

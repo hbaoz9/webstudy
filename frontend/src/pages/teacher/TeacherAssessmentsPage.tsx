@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { ArrowDown, ArrowUp, BookOpen, Check, ChevronLeft, ChevronRight, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, BookOpen, Check, ChevronLeft, ChevronRight, Ellipsis, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { IconAction } from "../../components/common/IconAction";
+import Dialog from "../../components/common/Dialog";
 import { ApiError } from "../../service/api/client";
 import { QuestionImageView } from "../../components/questions/QuestionImage";
 import TeacherCreateQuestionPage from "./TeacherCreateQuestionPage";
 import { DistributionPanel } from "../../components/teacher/DistributionPanel";
 import { listTeacherQuestions, getTeacherQuestion, type TeacherQuestion } from "../../service/api/questions";
 import {
-  createAssessment, createRevision, deleteAssessment, getAssessment, getRevision,
+  createAssessment, deleteAssessment, getAssessment, getRevision,
   listAssessments, publishRevision, saveDraft, updateAssessment, type Assessment, type AssessmentRevision,
   type DraftQuestion,
   type RevisionQuestion,
@@ -29,6 +30,12 @@ function displayPoints(value: string): string {
   return value.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, "");
 }
 
+function assessmentStatus(revisions: Assessment["revisions"] | undefined): string {
+  if (!revisions) return "Mở để xem bản nháp và các phiên bản";
+  if (!revisions.length) return "Chưa có phiên bản";
+  return `${revisions.some(revision => revision.status === "draft") ? "Bản nháp" : "Đề đã hoàn tất"} · ${revisions.length} phiên bản`;
+}
+
 function compactQuestion(value: string): string {
   const characters = Array.from(value.trim());
   return characters.length > 110 ? `${characters.slice(0, 110).join("")}…` : value.trim();
@@ -45,24 +52,6 @@ function sumPoints(rows: EditorRow[]): string {
 function validPoints(rows: EditorRow[]): boolean {
   return rows.every(row => /^(?:0|[1-9]\d{0,5})(?:\.\d{1,6})?$/.test(row.maxPoints)
     && Number(row.maxPoints) > 0);
-}
-
-function splitPreset(rows: EditorRow[], objectivePoints: number): EditorRow[] | null {
-  const objective = rows.filter(row => row.type !== "essay_text");
-  const essay = rows.filter(row => row.type === "essay_text");
-  if (!objective.length || !essay.length) return null;
-  const assign = (group: EditorRow[], totalUnits: bigint) => {
-    const share = totalUnits / BigInt(group.length);
-    const remainder = totalUnits % BigInt(group.length);
-    return group.map((row, index) => {
-      const units = share + (BigInt(index) < remainder ? 1n : 0n);
-      const maxPoints = `${units / 1000000n}.${String(units % 1000000n).padStart(6, "0")}`;
-      return [row.sourceId, { ...row, maxPoints, pointInput: displayPoints(maxPoints) }] as const;
-    });
-  };
-  const allocated = new Map([...assign(objective, BigInt(objectivePoints) * 1000000n),
-    ...assign(essay, BigInt(10 - objectivePoints) * 1000000n)]);
-  return rows.map(row => allocated.get(row.sourceId) ?? row);
 }
 
 function snapshotRow(q: RevisionQuestion): EditorRow {
@@ -92,6 +81,17 @@ export default function TeacherAssessmentsPage() {
   const [list, setList] = useState<Assessment[]>([]);
   const [listPage, setListPage] = useState(1);
   const [listLastPage, setListLastPage] = useState(1);
+  const [listStatuses, setListStatuses] = useState<Record<string, Assessment["revisions"]>>({});
+  const [listTab, setListTab] = useState<"assessments" | "distributions">(searchParams.has("distribution") ? "distributions" : "assessments");
+  const [assessmentQuery, setAssessmentQuery] = useState("");
+  const [distributionQuery, setDistributionQuery] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [openDraftMenu, setOpenDraftMenu] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Assessment | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const deleteRunning = useRef(false);
+  const listGeneration = useRef(0);
   const [assessment, setAssessment] = useState<Assessment | null>(null);
   const [revision, setRevision] = useState<AssessmentRevision | null>(null);
   const [rows, setRows] = useState<EditorRow[]>([]);
@@ -119,6 +119,7 @@ export default function TeacherAssessmentsPage() {
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
   const [newTitle, setNewTitle] = useState("");
+  const [newInstructions, setNewInstructions] = useState("");
   const [assessmentTitle, setAssessmentTitle] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -152,6 +153,7 @@ export default function TeacherAssessmentsPage() {
   useEffect(() => () => { sourceCheckGeneration.current += 1; }, []);
 
   const reload = useCallback(async () => {
+    const generation = ++listGeneration.current;
     setLoading(true); setError(""); setRevision(null);
     try {
       if (assessmentId) {
@@ -164,18 +166,46 @@ export default function TeacherAssessmentsPage() {
           await displayRevision(detail);
         }
       } else {
-        const page = await listAssessments(listPage);
-        setList(page.data); setListLastPage(page.meta.lastPage);
+        const page = assessmentQuery.trim() ? await listAssessments(listPage, assessmentQuery) : await listAssessments(listPage);
+        if (generation === listGeneration.current) {
+          setList(page.data); setListLastPage(page.meta.lastPage); setListStatuses({});
+          // The list response has no revision status; read only the visible page's owner-scoped details.
+          void Promise.all(page.data.filter(item => !item.revisions).map(async item => {
+            try { return [item.id, (await getAssessment(item.id)).revisions] as const; }
+            catch { return [item.id, null] as const; }
+          })).then(statuses => {
+            if (generation === listGeneration.current) setListStatuses(Object.fromEntries(statuses));
+          });
+        }
       }
-    } catch (cause) { setError(errorText(cause)); }
-    finally { setLoading(false); }
-  }, [assessmentId, displayRevision, listPage]);
+    } catch (cause) { if (generation === listGeneration.current) setError(errorText(cause)); }
+    finally { if (generation === listGeneration.current) setLoading(false); }
+  }, [assessmentId, displayRevision, listPage, assessmentQuery]);
 
   async function retryReload() {
     if (retryRunning.current || loading) return;
     retryRunning.current = true;
     try { await reload(); }
     finally { retryRunning.current = false; }
+  }
+
+  async function confirmDelete() {
+    if (!deleteTarget || deleteRunning.current) return;
+    deleteRunning.current = true; setDeleting(true); setDeleteError("");
+    try {
+      await deleteAssessment(deleteTarget.id, deleteTarget.version);
+      setList(items => items.filter(item => item.id !== deleteTarget.id));
+      setListStatuses(previous => { const next = { ...previous }; delete next[deleteTarget.id]; return next; });
+      setDeleteTarget(null); setOpenDraftMenu(null);
+      setNotice(`Đã xóa đề “${deleteTarget.title}”.`);
+      if (list.length === 1 && listPage > 1) setListPage(listPage - 1);
+    } catch (cause) {
+      setDeleteError(cause instanceof ApiError && cause.status === 409
+        ? "Đề đã thay đổi hoặc đã được giao. Tải lại danh sách để kiểm tra."
+        : cause instanceof ApiError && cause.status === 404
+          ? "Không tìm thấy đề này. Tải lại danh sách để kiểm tra."
+          : "Không thể xóa đề. Vui lòng thử lại.");
+    } finally { deleteRunning.current = false; setDeleting(false); }
   }
 
   useEffect(() => {
@@ -224,7 +254,8 @@ export default function TeacherAssessmentsPage() {
   const dirty = revision?.status === "draft" && (title !== revision.title || instructions !== (revision.instructions ?? "") ||
     JSON.stringify(rows.map(row => ({ sourceId: row.sourceId, maxPoints: row.maxPoints }))) !==
     JSON.stringify((revision.questions ?? []).map(q => ({ sourceId: q.sourceQuestionId, maxPoints: q.maxPoints }))));
-  const unsaved = Boolean(dirty || inlineDirty || pendingInline || distributionDirty || (assessment && assessmentTitle !== assessment.title));
+  const unsaved = Boolean(dirty || inlineDirty || pendingInline || distributionDirty || (assessment && assessmentTitle !== assessment.title)
+    || (creating && (newTitle.trim() || newInstructions.trim())));
   const saveLabel = saveState === "saving" ? "Đang lưu" : saveState === "failed" ? "Lưu thất bại" : unsaved ? "Chưa lưu thay đổi" : "Đã lưu trên máy chủ";
   const blocker = useBlocker(({ currentLocation, nextLocation }) =>
     !skipSavedNavigationBlock.current && unsaved && (currentLocation.pathname !== nextLocation.pathname || currentLocation.search !== nextLocation.search));
@@ -354,26 +385,64 @@ export default function TeacherAssessmentsPage() {
   }
 
   if (!assessmentId) return <main className="space-y-5 p-4 sm:p-6">
-    <header><h1 className="text-2xl font-bold text-ink">Bài tập & Kiểm tra</h1><p className="text-sm text-secondary">Soạn đề, lưu bản nháp và hoàn tất đề trước khi giao bài.</p></header>
-    {classId && <p className={panel}>Đang soạn từ trang lớp. Ngữ cảnh lớp sẽ được giữ cho bước Giao bài sau này.</p>}
-    <form className={panel} onSubmit={event => { event.preventDefault(); if (!newTitle.trim() || busy) return;
+    <header className="flex flex-wrap items-center justify-between gap-3"><div><h1 className="text-2xl font-bold text-ink">Bài tập & Kiểm tra</h1><p className="text-sm text-secondary">Soạn đề, lưu bản nháp và giao bài cho lớp.</p></div>
+      {!creating && <button type="button" className={button} onClick={() => setCreating(true)}><Plus size={18} className="mr-1 inline" aria-hidden="true" />Tạo bài mới</button>}</header>
+    {classId && <p className="text-sm text-secondary">Đang làm việc từ lớp học; lớp này sẽ được chọn khi giao bài.</p>}
+    {creating && <form className={`${panel} max-w-3xl space-y-4`} aria-label="Trình soạn đề mới" onSubmit={event => { event.preventDefault(); if (!newTitle.trim() || busy) return;
       setBusy(true); setError("");
-      void createAssessment(newTitle.trim(), "").then(created => {
+      void createAssessment(newTitle.trim(), newInstructions.trim()).then(created => {
+        skipSavedNavigationBlock.current = true;
+        setCreating(false); setNewTitle(""); setNewInstructions("");
         navigate(`/teacher/assessments/${encodeURIComponent(created.id)}${classId ? `${classQuery}&step=1` : "?step=1"}`);
+        queueMicrotask(() => { skipSavedNavigationBlock.current = false; });
       }).catch(cause => setError(errorText(cause))).finally(() => setBusy(false)); }}>
-      <div className="flex flex-wrap items-center gap-3"><span className="flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700"><Plus size={22} aria-hidden="true" /></span><div><h2 className="font-bold">Tạo đề mới</h2><p className="text-sm text-secondary">Lưu để dùng sau, chưa cần chọn lớp.</p></div></div>
-      <label className="mt-4 block text-sm font-semibold" htmlFor="assessment-new-title">Tên đề</label>
-      <div className="mt-2 flex flex-col gap-2 sm:flex-row"><input id="assessment-new-title" className="min-h-11 min-w-0 flex-1 rounded-xl border border-line px-3" value={newTitle} onChange={event => setNewTitle(event.target.value)} maxLength={255} required placeholder="Ví dụ: Ôn tập Địa lí tự nhiên" />
-        <button className={button} disabled={busy}>Bắt đầu soạn</button></div>
-    </form>
-    {loading && <p role="status">Đang tải bộ đề...</p>}
-    {error && <div role="alert" className={panel}><p>{error}</p><button className={secondary} onClick={() => void reload()}>Thử lại</button></div>}
+      <div><h2 className="text-lg font-bold">Tạo bài mới</h2><p className="text-sm text-secondary">Nhập tên trong trình soạn. Bạn có thể lưu đề để dùng sau, chưa cần chọn lớp.</p></div>
+      <label className="block text-sm font-semibold" htmlFor="assessment-new-title">Tên bài</label>
+      <input id="assessment-new-title" className="min-h-11 w-full rounded-xl border border-line px-3" value={newTitle} onChange={event => setNewTitle(event.target.value)} maxLength={255} required autoFocus placeholder="Ví dụ: Ôn tập Địa lí tự nhiên" />
+      <label className="block text-sm font-semibold" htmlFor="assessment-new-instructions">Hướng dẫn (không bắt buộc)</label>
+      <textarea id="assessment-new-instructions" className="min-h-24 w-full rounded-xl border border-line p-3" value={newInstructions} onChange={event => setNewInstructions(event.target.value)} />
+      <div className="flex flex-wrap gap-2"><button className={button} disabled={busy || !newTitle.trim()}>Tiếp tục soạn câu hỏi</button><button type="button" className={secondary} disabled={busy} onClick={() => {
+        if ((newTitle.trim() || newInstructions.trim()) && !window.confirm("Bỏ thông tin chưa lưu?")) return;
+        setCreating(false); setNewTitle(""); setNewInstructions("");
+      }}>Hủy</button></div>
+    </form>}
+    {loading && !creating && listTab === "assessments" && <p role="status">Đang tải bộ đề...</p>}
+    {error && (creating || listTab === "assessments") && <div role="alert" className={panel}><p>{error}</p><button className={secondary} onClick={() => void reload()}>Thử lại</button></div>}
     {notice && <p role="status">{notice}</p>}
-    {!loading && !error && <section className="space-y-3"><h2 className="text-lg font-bold">Đề của tôi</h2>{list.length === 0 ? <p>Chưa có đề nào.</p> : list.map(item =>
-      <div key={item.id} className={`${panel} flex flex-wrap items-center justify-between gap-3`}><div><h3 className="font-semibold">{item.title}</h3><p className="text-xs text-secondary">{item.revisions ? `${item.revisions.some(r => r.status === "draft") ? "Bản nháp" : "Đề đã hoàn tất"} · ${item.revisions.length} phiên bản` : "Mở để xem bản nháp và các phiên bản"}</p></div><Link className={secondary} to={`/teacher/assessments/${encodeURIComponent(item.id)}${classQuery}`}>Mở đề</Link></div>)}
-      {listLastPage > 1 && <div className="flex items-center gap-2"><button className={secondary} disabled={listPage <= 1} onClick={() => setListPage(p => p - 1)}>Trước</button><span>Trang {listPage}/{listLastPage}</span><button className={secondary} disabled={listPage >= listLastPage} onClick={() => setListPage(p => p + 1)}>Sau</button></div>}</section>}
-    <DistributionPanel classId={classId} initialDistributionId={searchParams.get("distribution")} />
-    <div className={panel}><Link to="/teacher/assignments" className="text-sm font-semibold text-secondary underline">Mở bài tập cũ (dữ liệu mẫu trên thiết bị)</Link><p className="mt-1 text-xs text-secondary">Chức năng cũ được giữ riêng, chưa kết nối giao bài thật.</p></div>
+    {!creating && <><nav role="tablist" aria-label="Bài tập và kiểm tra" className="flex gap-1 rounded-xl border border-line bg-surface p-1">
+      {([ ["assessments", "Đề của tôi"], ["distributions", "Bài đã giao"] ] as const).map(([value, label]) => <button key={value} type="button" role="tab" aria-selected={listTab === value} aria-controls={`assessment-tab-${value}`}
+        className={`min-h-11 flex-1 rounded-lg px-4 text-sm font-semibold sm:flex-none ${listTab === value ? "bg-primary text-white" : "text-secondary hover:bg-background"}`}
+        onClick={() => setListTab(value)}>{label}</button>)}</nav>
+      <label className="block max-w-xl text-sm font-semibold" htmlFor="assessment-list-search">Tìm kiếm</label>
+      <input id="assessment-list-search" type="search" maxLength={100} className="min-h-11 w-full max-w-xl rounded-xl border border-line bg-surface px-3" placeholder={listTab === "assessments" ? "Tìm theo tên đề" : "Tìm theo tên bài đã giao"}
+        value={listTab === "assessments" ? assessmentQuery : distributionQuery} onChange={event => {
+          if (listTab === "assessments") { setListPage(1); setAssessmentQuery(event.target.value); }
+          else setDistributionQuery(event.target.value);
+        }} />
+      <div id="assessment-tab-assessments" role="tabpanel" hidden={listTab !== "assessments"} className="min-h-[28rem]">
+      {!loading && !error && <section className="space-y-3" aria-label="Đề của tôi">{list.length === 0 ? <p className={panel}>{assessmentQuery ? "Không tìm thấy đề phù hợp." : "Chưa có đề nào. Chọn Tạo bài mới để bắt đầu."}</p> : list.map(item => {
+        const revisions = item.revisions ?? listStatuses[item.id];
+        const canDelete = item.canDelete === true;
+        return <div key={item.id} className={`${panel} flex min-w-0 flex-wrap items-center justify-between gap-3`}><div className="min-w-0"><h2 className="break-words font-semibold">{item.title}</h2><p className="text-xs text-secondary">{assessmentStatus(revisions)}</p></div>
+          <div className="flex items-center gap-2"><Link className={`${secondary} inline-flex items-center justify-center`} to={`/teacher/assessments/${encodeURIComponent(item.id)}${classQuery}`}>Xem đề</Link>
+            {canDelete && <div className="relative"><IconAction icon={Ellipsis} label={`Tùy chọn đề ${item.title}`} aria-expanded={openDraftMenu === item.id} onClick={() => setOpenDraftMenu(value => value === item.id ? null : item.id)} />
+              {openDraftMenu === item.id && <div className="absolute right-0 top-full z-20 mt-1 min-w-40 rounded-xl border border-line bg-surface p-1 shadow-card">
+                <button type="button" className="min-h-11 w-full rounded-lg px-3 text-left text-sm text-red-700 hover:bg-red-50" onClick={() => {
+                  setDeleteTarget(item); setDeleteError(""); setOpenDraftMenu(null);
+                }}>Xóa đề</button></div>}</div>}</div></div>;
+      })}
+        {listLastPage > 1 && <div className="flex items-center gap-2"><button className={secondary} disabled={listPage <= 1} onClick={() => setListPage(p => p - 1)}>Trước</button><span>Trang {listPage}/{listLastPage}</span><button className={secondary} disabled={listPage >= listLastPage} onClick={() => setListPage(p => p + 1)}>Sau</button></div>}</section>}
+      </div>
+      <div id="assessment-tab-distributions" role="tabpanel" hidden={listTab !== "distributions"} className="min-h-[28rem]">
+        <DistributionPanel classId={classId} initialDistributionId={searchParams.get("distribution")} showForm={false} searchQuery={distributionQuery} />
+      </div>
+    </>}
+    {deleteTarget && <Dialog title="Xóa đề?" onClose={() => { if (!deleting) setDeleteTarget(null); }}>
+      <p className="text-sm text-secondary">Bạn muốn xóa đề “{deleteTarget.title}”? Đề từng giao không thể xóa. Câu hỏi trong Ngân hàng và các phiên bản đã lưu vẫn được giữ.</p>
+      {deleteError && <p role="alert" className="mt-3 text-sm text-red-700">{deleteError}</p>}
+      <div className="mt-5 flex justify-end gap-2"><button type="button" className={secondary} disabled={deleting} onClick={() => setDeleteTarget(null)}>Giữ lại</button>
+        <button type="button" className="min-h-11 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50" disabled={deleting} onClick={() => void confirmDelete()}>{deleting ? "Đang xóa…" : "Xóa đề"}</button></div>
+    </Dialog>}
   </main>;
 
   if (revision?.status === "draft" && !editing && !loading) return <main className="space-y-5 p-4 sm:p-6">
@@ -440,16 +509,8 @@ export default function TeacherAssessmentsPage() {
       <p className="text-sm text-secondary">Chọn đúng đợt giao và lớp để {publishedTab === "grading" ? "chấm bài" : "xem kết quả"}. Mỗi đợt có dữ liệu riêng.</p>
       <DistributionPanel key={`${assessmentId}-${publishedTab}`} assessmentId={assessmentId} classId={classId} showForm={false} targetTab={publishedTab} />
     </section>}
-    {publishedTab === "overview" && <details className={panel}><summary className="cursor-pointer font-semibold">Chỉnh sửa / Quản lý phiên bản</summary>
-      <p className="mt-2 text-sm text-secondary">Muốn đổi câu hỏi hoặc điểm, hãy tạo bản nháp mới. Đề đã hoàn tất và bài đã giao giữ nguyên.</p>
-      <div className="mt-3 flex flex-wrap gap-2"><button className={secondary} disabled={busy} onClick={() => {
-        if (unsaved && !window.confirm("Có thay đổi chưa lưu. Tiếp tục tạo phiên bản mới?")) return;
-        void run(() => createRevision(assessmentId, revision.id), "Đã tạo bản nháp từ đề này.");
-      }}>Tạo bản nháp từ đề này</button>
-        <button className={secondary} disabled={busy} onClick={() => {
-          if (unsaved && !window.confirm("Có thay đổi chưa lưu. Tiếp tục tạo phiên bản mới?")) return;
-          void run(() => createRevision(assessmentId), "Đã tạo bản nháp trống.");
-        }}>Tạo bản nháp trống</button></div>
+    {publishedTab === "overview" && <details className={panel}><summary className="cursor-pointer font-semibold">Lịch sử phiên bản</summary>
+      <p className="mt-2 text-sm text-secondary">Đề đã hoàn tất và các bài đã giao giữ nguyên nội dung, đáp án và điểm.</p>
       <ul className="mt-3 space-y-2">{assessment?.revisions?.map(item => <li key={item.id}><button className={secondary} disabled={busy} onClick={() => {
         if (unsaved && !window.confirm("Có thay đổi chưa lưu. Chuyển phiên bản và bỏ thay đổi này?")) return;
         setBusy(true); void getRevision(item.id).then(displayRevision).catch(cause => setError(errorText(cause))).finally(() => setBusy(false));
@@ -477,30 +538,24 @@ export default function TeacherAssessmentsPage() {
             onClick={() => setStep(value)}><span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-white text-xs">{value}</span>{label}</button>;
         })}
       </nav>
-      {step === 1 && <div className="grid items-start gap-4 lg:grid-cols-2">
-      <section className={panel}><h2 className="text-lg font-bold">Trong thư viện</h2><p className="mt-1 text-sm text-secondary">Tên để tìm lại đề; có thể khác tên hiển thị cho học sinh.</p><label className="mt-4 block text-sm font-semibold" htmlFor="assessment-title">Tên trong thư viện</label>
-        <div className="mt-2 flex flex-wrap gap-2"><input id="assessment-title" className="min-h-11 min-w-0 flex-1 rounded-xl border border-line px-3" value={assessmentTitle} maxLength={255} onChange={event => setAssessmentTitle(event.target.value)} />
-          <button className={secondary} disabled={busy || dirty || !assessmentTitle.trim() || assessmentTitle === assessment?.title} onClick={() => {
-            if (assessment) void run(() => updateAssessment(assessment.id, assessmentTitle, assessment.version), "Đã cập nhật tên bộ đề trong thư viện.");
-          }}>Lưu tên bộ đề</button></div>
-      </section>
-      <section className={panel}><h2 className="mb-4 text-lg font-bold">Thông tin đề</h2>
+      {step === 1 && <section className={`${panel} max-w-3xl`}><h2 className="mb-4 text-lg font-bold">Thông tin đề</h2>
         <div className="grid gap-3"><label className="text-sm font-semibold" htmlFor="revision-title">Tên đề</label>
           <input id="revision-title" className="min-h-11 rounded-xl border border-line px-3" value={title} disabled={!editable || busy} onChange={event => setTitle(event.target.value)} />
           <label className="text-sm font-semibold" htmlFor="revision-instructions">Hướng dẫn</label>
           <textarea id="revision-instructions" className="min-h-24 rounded-xl border border-line p-3" value={instructions} disabled={!editable || busy} onChange={event => setInstructions(event.target.value)} /></div>
         <p className="mt-3 text-sm text-secondary">{rows.length} câu · Tổng điểm nháp: {total}. Máy chủ tính lại khi lưu.</p>
-      </section>
-      </div>}
+        <details className="mt-4 border-t border-line pt-4"><summary className="cursor-pointer text-sm font-semibold text-secondary">Đổi tên trong danh sách đề</summary>
+          <p className="mt-2 text-sm text-secondary">Tên này dùng để tìm đề trong danh sách và có thể khác tên học sinh nhìn thấy.</p>
+          <label className="mt-3 block text-sm font-semibold" htmlFor="assessment-title">Tên trong danh sách</label>
+          <div className="mt-2 flex flex-wrap gap-2"><input id="assessment-title" className="min-h-11 min-w-0 flex-1 rounded-xl border border-line px-3" value={assessmentTitle} maxLength={255} onChange={event => setAssessmentTitle(event.target.value)} />
+            <button type="button" className={secondary} disabled={busy || dirty || !assessmentTitle.trim() || assessmentTitle === assessment?.title} onClick={() => {
+              if (assessment) void run(() => updateAssessment(assessment.id, assessmentTitle, assessment.version), "Đã cập nhật tên trong danh sách đề.");
+            }}>Lưu tên</button></div>
+        </details>
+      </section>}
       {(step === 2 || step === 3) && <section className={panel}><h2 className="text-lg font-bold">{step === 2 ? "Câu hỏi trong đề" : "Xem lại toàn bộ đề"}</h2>
         {step === 2 && <><p className="mt-1 text-sm text-secondary">{rows.length} câu · Tổng điểm nháp: {total}</p>
-          {editable && <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Phân bổ điểm trên thang 10">
-            <span className="text-sm font-semibold">Chia điểm nhanh (trắc nghiệm – tự luận):</span>
-            {[5, 6, 7].map(value => <button key={value} type="button" className={secondary} disabled={busy || !rows.some(row => row.type === "essay_text") || !rows.some(row => row.type !== "essay_text")}
-              onClick={() => { const allocated = splitPreset(rows, value); if (allocated) setRows(allocated); }}>
-              {value}–{10 - value}</button>)}
-            <span className="text-xs text-secondary">Có thể chỉnh điểm từng câu; lưu nháp để máy chủ xác nhận tổng.</span>
-          </div>}
+          {editable && <p className="mt-2 text-sm text-secondary">Mỗi câu mặc định 1 điểm. Chỉnh điểm ngay tại từng câu; tổng điểm sẽ được tính lại khi lưu.</p>}
         </>}
         {step === 3 && <div className="mt-3 rounded-xl bg-slate-50 p-4"><h3 className="text-lg font-bold">{title}</h3>{instructions && <p className="mt-2 whitespace-pre-wrap text-sm text-secondary">{instructions}</p>}<p className="mt-2 text-sm font-semibold">{rows.length} câu · Tổng điểm: {total}</p></div>}
         {changedSources.length > 0 && <p role="alert" className="mt-2 text-amber-700">{changedSources.length} câu trong Ngân hàng đã thay đổi hoặc bị xóa. Bản sao trong đề vẫn giữ nguyên.</p>}
@@ -557,28 +612,17 @@ export default function TeacherAssessmentsPage() {
         if (inlineDirty && !window.confirm("Câu hỏi chưa lưu sẽ bị mất. Đóng trình soạn?")) return;
         setInlineOpen(false);
       }} /></section>}
-      {step === 3 && <section className={`${panel} space-y-4`}><h2 className="text-lg font-bold">Hoàn tất đề và giao bài</h2><p className="text-sm text-secondary">Lưu bản nháp trước khi hoàn tất. Giao bài là một xác nhận riêng và hiện phụ thuộc release gate của máy chủ.</p>
-        {editable && <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy || Boolean(pendingInline) || !title.trim()} onClick={saveCurrentDraft}>Lưu bản nháp</button><button type="button" className={secondary} disabled={busy || dirty || !revision.questions?.length} onClick={publishCurrentDraft}>Hoàn tất đề</button><button type="button" className={secondary} disabled title="Hoàn tất đề trước khi xem lịch giao" aria-label="Giao bài — chưa khả dụng">Giao bài · Chưa khả dụng</button></div>}
-        {!editable && <p className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">Đề đã hoàn tất. Có thể xem trước lịch giao bên dưới; hệ thống chỉ tạo bài giao khi release gate được mở và bạn xác nhận riêng.</p>}
+      {step === 3 && <section className={`${panel} space-y-4`}><h2 className="text-lg font-bold">Lưu và hoàn tất đề</h2>
+        <p className="text-sm text-secondary">Kiểm tra nội dung và điểm từng câu trước khi hoàn tất. Đề đã hoàn tất không thể sửa trực tiếp.</p>
+        {editable && <div className="flex flex-wrap gap-2"><button type="button" className={button} disabled={busy || Boolean(pendingInline) || !title.trim()} onClick={saveCurrentDraft}>Lưu bản nháp</button><button type="button" className={secondary} disabled={busy || Boolean(pendingInline) || dirty || !revision.questions?.length || !validPoints(rows) || !title.trim()} onClick={publishCurrentDraft}>Hoàn tất đề</button></div>}
+        {editable && <p className="text-sm text-secondary" role="status">{!rows.length ? "Thêm ít nhất một câu hỏi để hoàn tất đề." : !title.trim() ? "Nhập tên đề trước khi lưu." : !validPoints(rows) ? "Kiểm tra điểm của từng câu; mỗi câu cần có điểm lớn hơn 0." : pendingInline ? "Câu hỏi mới chưa được xác nhận trong bản nháp. Hãy thêm lại trước khi hoàn tất." : dirty ? "Lưu các thay đổi của bản nháp trước khi hoàn tất đề." : "Sau khi hoàn tất, bạn có thể mở trang chi tiết để giao bài cho lớp."}</p>}
       </section>}
-      <div className={step === 3 ? "" : "hidden"}><DistributionPanel revisionId={!editable ? revision.id : undefined} classId={classId} onDirtyChange={setDistributionDirty} /></div>
       <div className={`${panel} flex flex-wrap items-center justify-between gap-3`}><button type="button" className={secondary} disabled={step === 1} onClick={() => setStep(value => Math.max(1, value - 1) as 1 | 2 | 3)}><ChevronLeft size={16} className="mr-1 inline" aria-hidden="true" />Quay lại</button><div className="flex flex-wrap gap-2">{editable && step !== 3 && <button type="button" className={secondary} disabled={busy || Boolean(pendingInline) || !title.trim()} onClick={saveCurrentDraft}>Lưu bản nháp</button>}{step < 3 && <button type="button" className={button} onClick={() => setStep(value => Math.min(3, value + 1) as 1 | 2 | 3)}>Tiếp tục<ChevronRight size={16} className="ml-1 inline" aria-hidden="true" /></button>}</div></div>
       <details className={panel}><summary className="cursor-pointer font-bold">Lịch sử phiên bản</summary><ul className="mt-3 space-y-2">{assessment?.revisions?.map(r => <li key={r.id}><button className={secondary} disabled={busy} onClick={() => {
         if (unsaved && !window.confirm("Thay đổi chưa lưu sẽ bị mất. Tiếp tục?")) return;
         setBusy(true); setError("");
         void getRevision(r.id).then(displayRevision).catch(cause => setError(errorText(cause))).finally(() => setBusy(false));
       }}>Phiên bản {r.revisionNo} · {r.status === "draft" ? "Bản nháp" : "Đề đã hoàn tất"}</button></li>)}</ul>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {!editable && <button className={secondary} disabled={busy} onClick={() => void run(() => createRevision(assessmentId, revision.id), "Đã tạo bản nháp mới từ đề đã hoàn tất.")}>Tạo bản nháp từ đề này</button>}
-          {!editable && <button className={secondary} disabled={busy} onClick={() => void run(() => createRevision(assessmentId), "Đã tạo bản nháp trống.")}>Tạo bản nháp trống</button>}
-          {editable && assessment?.revisions?.every(r => r.status !== "published") && <button className={secondary} disabled={busy} onClick={() => {
-            if (window.confirm("Xóa mềm bộ đề chưa từng công bố?")) {
-              setBusy(true); setError("");
-              void deleteAssessment(assessmentId, assessment.version).then(() => navigate(`/teacher/assessments${classQuery}`))
-                .catch(cause => setError(errorText(cause))).finally(() => setBusy(false));
-            }
-          }}>Xóa bộ đề</button>}
-        </div>
       </details>
     </>}
   </main>;

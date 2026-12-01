@@ -35,6 +35,16 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.clearAllMocks(); });
 
 describe("teacher attempt review", () => {
+  it("keeps essay grading and results but hides exceptional commands in demo mode", async () => {
+    await act(async () => root.render(<TeacherAttemptPanel distribution={{ id: "distribution-1", classroomId: "class-1",
+      lifecycleStatus: "active" } as Distribution} initialOpen activeSection="grading" showAdvanced={false} />));
+    await act(async () => { [...host.querySelectorAll("button")].find(button => button.textContent === "Xem và chấm")?.click(); });
+    expect(host.textContent).toContain("Lưu điểm");
+    expect(host.textContent).not.toContain("Gia hạn lượt");
+    expect(host.textContent).not.toContain("Thu hồi lượt");
+    expect(host.textContent).not.toContain("Vô hiệu câu và chấm lại");
+    expect(host.textContent).not.toContain("Ngoại lệ học sinh");
+  });
   it("uses one accessible refresh action, blocks repeated requests and reports failure", async () => {
     await act(async () => root.render(<TeacherAttemptPanel distribution={{ id: "distribution-1", classroomId: "class-1",
       lifecycleStatus: "active" } as Distribution} initialOpen activeSection="grading" />));

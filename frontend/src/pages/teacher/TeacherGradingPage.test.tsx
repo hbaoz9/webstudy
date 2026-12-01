@@ -5,11 +5,13 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import TeacherGradingPage from "./TeacherGradingPage";
 import { getRevision } from "../../service/api/assessments";
-import { cancelDistribution, closeDistribution, getDistribution, listDistributionEvents } from "../../service/api/distributions";
+import { getDistribution, listDistributionEvents } from "../../service/api/distributions";
+import { listTeacherAttempts } from "../../service/api/attempts";
 
 vi.mock("../../service/api/assessments", () => ({ getRevision: vi.fn() }));
 vi.mock("../../service/api/distributions", () => ({ getDistribution: vi.fn(), listDistributionEvents: vi.fn(),
   cancelDistribution: vi.fn(), closeDistribution: vi.fn() }));
+vi.mock("../../service/api/attempts", () => ({ listTeacherAttempts: vi.fn() }));
 vi.mock("../../components/teacher/TeacherAttemptPanel", () => ({ TeacherAttemptPanel: ({ distribution, activeSection }: {
   distribution: { id: string }; activeSection: string }) => <div data-testid="attempt-workspace">{distribution.id} · {activeSection}</div> }));
 vi.mock("../../components/questions/QuestionImage", () => ({ QuestionImageView: () => null }));
@@ -38,6 +40,7 @@ describe("teacher distribution detail", () => {
     vi.mocked(getDistribution).mockImplementation(async id => distribution(id) as never);
     vi.mocked(getRevision).mockImplementation(async id => revision(id.replace("revision-", "")) as never);
     vi.mocked(listDistributionEvents).mockResolvedValue({ data: [], meta: { lastPage: 1 } } as never);
+    vi.mocked(listTeacherAttempts).mockResolvedValue({ data: [], meta: { pendingGrading: 3, inProgress: 4, graded: 5 } } as never);
     host = document.createElement("div"); document.body.append(host); root = createRoot(host);
   });
   afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
@@ -73,35 +76,21 @@ describe("teacher distribution detail", () => {
     expect(getDistribution).toHaveBeenCalledWith("b");
   });
 
-  it("confirms a distribution-specific close from header settings", async () => {
-    vi.stubGlobal("prompt", vi.fn(() => "Đã hoàn tất"));
-    vi.stubGlobal("confirm", vi.fn(() => true));
-    vi.mocked(closeDistribution).mockResolvedValue({ ...distribution("a"), lifecycleStatus: "closed", status: "closed", version: 2 } as never);
+  it("shows server progress and the essential class deadline and grading path", async () => {
     await act(async () => root.render(<RouterProvider router={page("/teacher/distributions/a")} />));
-    await act(async () => { host.querySelector<HTMLButtonElement>('button[aria-label="Cài đặt đợt giao"]')!.click(); });
-    expect(host.querySelector('[aria-label="Cài đặt đợt giao"]')).not.toBeNull();
-    await click("Ngừng nhận lượt mới");
-    expect(closeDistribution).toHaveBeenCalledWith("a", 1, expect.any(String), "Đã hoàn tất");
-    expect(cancelDistribution).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("Đã ngừng nhận lượt mới.");
+    expect(listTeacherAttempts).toHaveBeenCalledWith("a", 1);
+    expect(host.textContent).toContain("Đang làm: 4 · Chờ chấm: 3 · Đã chấm: 5");
+    expect(host.textContent).toContain("Hạn nộp");
+    expect(host.textContent).not.toContain("Chính sách điểm");
+    await click("Chấm bài");
+    expect(host.querySelector('[data-testid="attempt-workspace"]')?.textContent).toBe("a · grading");
   });
 
-  it("toggles settings with the icon and Escape without leaving an empty panel", async () => {
-    await act(async () => root.render(<RouterProvider router={page("/teacher/distributions/a")} />));
-    const settings = host.querySelector<HTMLButtonElement>('button[aria-label="Cài đặt đợt giao"]')!;
-    expect(settings.title).toBe("Cài đặt đợt giao");
-    expect(settings.getAttribute("aria-expanded")).toBe("false");
+  it("keeps old settings deep links on the overview without exposing advanced demo actions", async () => {
+    await act(async () => root.render(<RouterProvider router={page("/teacher/distributions/a?tab=settings")} />));
+    expect(host.querySelector('[aria-label="Tổng quan đợt giao"]')).not.toBeNull();
+    expect(host.querySelector('button[aria-label="Cài đặt đợt giao"]')).toBeNull();
     expect(host.querySelector("#distribution-settings")).toBeNull();
-    await click("Chấm bài");
-    await act(async () => settings.click());
-    expect(settings.getAttribute("aria-expanded")).toBe("true");
-    expect(host.querySelector("#distribution-settings")).not.toBeNull();
-    await act(async () => settings.click());
-    expect(host.querySelector("#distribution-settings")).toBeNull();
-    expect(host.querySelector('[data-testid="attempt-workspace"]')?.textContent).toBe("a · grading");
-    await act(async () => settings.click());
-    await act(async () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })));
-    expect(host.querySelector("#distribution-settings")).toBeNull();
-    expect(document.activeElement).toBe(settings);
+    expect(host.textContent).not.toContain("Ngừng nhận lượt mới");
   });
 });

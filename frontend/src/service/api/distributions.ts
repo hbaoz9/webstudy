@@ -40,10 +40,11 @@ export const previewDistribution = (input: DistributionInput) =>
   apiRequest<One<DistributionPreview>>("/teacher/distributions/preview", "POST", input).then(r => r.data);
 export const createDistributions = (input: DistributionInput, key: string) =>
   apiRequest<One<{ batchId: string; distributions: Distribution[] }>>("/teacher/distributions/batches", "POST", input, 10000, { "Idempotency-Key": key }).then(r => r.data);
-export const listDistributions = (page = 1, classroomId?: string, assessmentId?: string) => {
+export const listDistributions = (page = 1, classroomId?: string, assessmentId?: string, q = "") => {
   const params = new URLSearchParams({ page: String(page) });
   if (classroomId) params.set("classroomId", classroomId);
   if (assessmentId) params.set("assessmentId", assessmentId);
+  if (q.trim()) params.set("q", q.trim());
   return apiGet<DistributionPage>(`/teacher/distributions?${params}`).then(r => r);
 };
 export const getDistribution = (id: string) => apiGet<One<Distribution>>(path(id)).then(r => r.data);

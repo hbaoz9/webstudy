@@ -16,7 +16,6 @@ vi.mock("../../service/api/distributions", () => ({
 
 let host: HTMLDivElement;
 let root: Root;
-function field(label: string) { return [...host.querySelectorAll("label")].find(el => el.textContent?.includes(label))?.querySelector("input,select") as HTMLInputElement | HTMLSelectElement; }
 async function change(element: HTMLInputElement | HTMLSelectElement, value: string) {
   await act(async () => {
     const setter = Object.getOwnPropertyDescriptor(element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype, "value")?.set;
@@ -26,8 +25,8 @@ async function change(element: HTMLInputElement | HTMLSelectElement, value: stri
 }
 async function deadline(value = "2099-11-15T17:00") {
   const [date, time] = value.split("T");
-  await change(host.querySelector<HTMLInputElement>('input[aria-label="Ngày Hạn kết thúc"]')!, date);
-  await change(host.querySelector<HTMLInputElement>('input[aria-label="Giờ Hạn kết thúc"]')!, time);
+  await change(host.querySelector<HTMLInputElement>('input[aria-label="Ngày Hạn nộp"]')!, date);
+  await change(host.querySelector<HTMLInputElement>('input[aria-label="Giờ Hạn nộp"]')!, time);
 }
 
 describe("Distribution control plane", () => {
@@ -55,13 +54,19 @@ describe("Distribution control plane", () => {
     expect(host.querySelector('[aria-label="Cấu hình giao bài"]')).not.toBeNull();
   });
 
+  it("searches assigned work on the server and keeps the creation form hidden", async () => {
+    await act(async () => root.render(<MemoryRouter><DistributionPanel searchQuery="Địa lí" showForm={false} /></MemoryRouter>));
+    expect(listDistributions).toHaveBeenCalledWith(1, undefined, undefined, "Địa lí");
+    expect(host.querySelector('[aria-label="Cấu hình giao bài"]')).toBeNull();
+  });
+
   it("preserves an unsaved schedule while the wizard hides its step", async () => {
     const onDirtyChange = vi.fn();
     await act(async () => root.render(<MemoryRouter><div><DistributionPanel revisionId="revision-a" classId="class-a" onDirtyChange={onDirtyChange} /></div></MemoryRouter>));
     await deadline();
     expect(onDirtyChange).toHaveBeenLastCalledWith(true);
     await act(async () => root.render(<MemoryRouter><div className="hidden"><DistributionPanel revisionId="revision-a" classId="class-a" onDirtyChange={onDirtyChange} /></div></MemoryRouter>));
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="Giờ Hạn kết thúc"]')?.value).toBe("17:00");
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Giờ Hạn nộp"]')?.value).toBe("17:00");
     expect(createDistributions).not.toHaveBeenCalled();
   });
 
@@ -70,7 +75,6 @@ describe("Distribution control plane", () => {
       classrooms: [{ id: "class-a", name: "10A1" }], overlaps: [], overlapConfirmationToken: null, creationEnabled: false } as never);
     await act(async () => root.render(<MemoryRouter><DistributionPanel revisionId="revision-a" classId="class-a" /></MemoryRouter>));
     await deadline();
-    await change(field("Khi đến hạn"), "HARD_DEADLINE");
     const preview = [...host.querySelectorAll("button")].find(b => b.textContent === "Xem trước lịch giao");
     expect(preview?.disabled).toBe(false);
     await act(async () => preview?.click());
@@ -87,14 +91,14 @@ describe("Distribution control plane", () => {
     vi.mocked(createDistributions).mockResolvedValue({ batchId: "batch", distributions: [] } as never);
     await act(async () => root.render(<MemoryRouter><DistributionPanel revisionId="revision-a" classId="class-a" /></MemoryRouter>));
     await deadline();
-    await change(field("Khi đến hạn"), "HARD_DEADLINE");
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Xem trước lịch giao")?.click());
     expect(host.textContent).toContain("lịch trùng");
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Giao bài")?.click());
     expect(createDistributions).not.toHaveBeenCalled();
     confirm.mockReturnValue(true);
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Giao bài")?.click());
-    expect(createDistributions).toHaveBeenCalledWith(expect.objectContaining({ overlapConfirmationToken: "token" }), expect.any(String));
+    expect(createDistributions).toHaveBeenCalledWith(expect.objectContaining({ overlapConfirmationToken: "token",
+      opensAt: null, maxAttempts: 1, deadlinePolicy: "HARD_DEADLINE" }), expect.any(String));
     confirm.mockRestore();
   });
 
@@ -108,7 +112,6 @@ describe("Distribution control plane", () => {
     vi.mocked(createDistributions).mockResolvedValue({ batchId: "batch", distributions: [{ id: "distribution-a" }] } as never);
     await act(async () => root.render(<MemoryRouter><DistributionPanel assessmentId="assessment-a" revisionId="revision-a" classId="class-a" onCreated={onCreated} /></MemoryRouter>));
     await deadline();
-    await change(field("Khi đến hạn"), "HARD_DEADLINE");
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Xem trước lịch giao")?.click());
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Giao bài")?.click());
     expect(createDistributions).toHaveBeenCalledOnce();
@@ -127,11 +130,10 @@ describe("Distribution control plane", () => {
       .mockResolvedValueOnce({ batchId: "batch", distributions: [] } as never);
     await act(async () => root.render(<MemoryRouter><DistributionPanel revisionId="revision-a" classId="class-a" /></MemoryRouter>));
     await deadline();
-    await change(field("Khi đến hạn"), "HARD_DEADLINE");
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Xem trước lịch giao")?.click());
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Giao bài")?.click());
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="Giờ Hạn kết thúc"]')?.value).toBe("17:00");
-    expect(host.querySelector<HTMLInputElement>('input[aria-label="Ngày Hạn kết thúc"]')?.disabled).toBe(true);
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Giờ Hạn nộp"]')?.value).toBe("17:00");
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Ngày Hạn nộp"]')?.disabled).toBe(true);
     await act(async () => [...host.querySelectorAll("button")].find(b => b.textContent === "Giao bài")?.click());
     expect(createDistributions).toHaveBeenCalledTimes(2);
     expect(vi.mocked(createDistributions).mock.calls[0][1]).toBe(vi.mocked(createDistributions).mock.calls[1][1]);
@@ -143,7 +145,6 @@ describe("Distribution control plane", () => {
       classrooms: [{ id: "class-a", name: "10A1" }], overlaps: [], overlapConfirmationToken: null, creationEnabled: false } as never);
     await act(async () => root.render(<MemoryRouter><DistributionPanel revisionId="revision-a" classId="class-a" /></MemoryRouter>));
     await deadline("2099-11-15T25:99");
-    await change(field("Khi đến hạn"), "HARD_DEADLINE");
     const preview = [...host.querySelectorAll("button")].find(b => b.textContent === "Xem trước lịch giao");
     expect(preview?.disabled).toBe(true);
     await deadline("2099-11-15T17:35");

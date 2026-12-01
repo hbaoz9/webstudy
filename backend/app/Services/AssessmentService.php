@@ -41,9 +41,12 @@ class AssessmentService
     public function delete(User $teacher, string $id, int $expectedVersion): void
     {
         DB::transaction(function () use ($teacher, $id, $expectedVersion) {
+            // Distribution creation locks this user first. Use the same lock to serialize
+            // deletion with a concurrent assignment before checking any revision.
+            User::query()->whereKey($teacher->id)->lockForUpdate()->firstOrFail();
             $assessment = $this->lockAssessment($teacher, $id);
             $this->version($assessment->version, $expectedVersion);
-            $this->state(!$assessment->revisions()->where('status', 'published')->exists());
+            $this->state(!$assessment->distributions()->exists());
             $assessment->delete();
         }, 3);
     }

@@ -102,6 +102,23 @@ class DistributionConcurrencyPostgresTest extends TestCase
         $this->assertSame(1, Distribution::where('teacher_id', $teacher->id)->count());
     }
 
+    public function test_assessment_delete_and_distribution_create_serialize_without_orphaned_distribution(): void
+    {
+        [$teacher, $revisionId, $classId] = $this->fixture();
+        $results = $this->race($teacher->id, [
+            ['action' => 'deleteAssessment', 'teacherId' => $teacher->id,
+                'assessmentId' => $this->assessmentId, 'version' => 1],
+            ['action' => 'create', 'teacherId' => $teacher->id,
+                'payload' => $this->payload($revisionId, $classId), 'key' => 'distribution-delete-race-001'],
+        ]);
+        $statuses = $this->statuses($results);
+        $this->assertContains($statuses, [[201, 409], [204, 404]], json_encode($results));
+        $deleted = Assessment::withTrashed()->findOrFail($this->assessmentId)->trashed();
+        $count = Distribution::where('revision_id', $revisionId)->count();
+        $this->assertSame($deleted ? 0 : 1, $count, json_encode($results));
+        $this->assertSame($deleted ? [204, 404] : [201, 409], $statuses);
+    }
+
     public function test_simultaneous_close_and_cancel_have_serial_lifecycle(): void
     {
         [$teacher, $revisionId, $classId] = $this->fixture();
