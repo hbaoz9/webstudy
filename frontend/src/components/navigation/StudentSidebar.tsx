@@ -57,7 +57,7 @@ const navigationItems = [
   },
   { label: "Trò chơi Địa lí", path: "/student/games", icon: Gamepad2 },
   { label: "Phòng lab 3D", path: "/student/3d-lab", icon: Box },
-  { label: "Thực hành biểu đồ", path: "/student/practical-lab", icon: ChartNoAxesCombined },
+  { label: "Phòng thực hành", path: "/student/practical-lab", icon: ChartNoAxesCombined },
 ];
 
 export function StudentSidebar({ isOpen, isDesktop, onClose }: StudentSidebarProps) {
@@ -132,12 +132,12 @@ export function StudentSidebar({ isOpen, isDesktop, onClose }: StudentSidebarPro
             onClick={onClose}
             className="flex items-center gap-3"
           >
-            <span className="grid size-10 place-items-center rounded-xl bg-emerald">
+            <span className="grid size-10 place-items-center rounded-xl bg-primary">
               <Globe2 className="size-5 text-white" />
             </span>
 
             <span className="text-lg font-extrabold text-white">
-              Web<span className="text-emerald">Study</span>
+              Web<span className="text-primary-300">Study</span>
             </span>
           </Link>
 
@@ -165,7 +165,7 @@ export function StudentSidebar({ isOpen, isDesktop, onClose }: StudentSidebarPro
                 className={({ isActive }) =>
                   `flex min-h-11 items-center gap-3 rounded-xl px-4 text-sm font-semibold transition ${
                     isActive
-                      ? "bg-emerald text-white"
+                      ? "bg-primary text-white"
                       : "text-slate-300 hover:bg-white/10 hover:text-white"
                   }`
                 }
@@ -180,7 +180,7 @@ export function StudentSidebar({ isOpen, isDesktop, onClose }: StudentSidebarPro
         {/* Hồ sơ Student */}
         <div className="mt-5 shrink-0 border-t border-white/15 pt-5">
           <div className="flex items-center gap-3">
-            <div className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald/20 text-sm font-extrabold text-emerald">
+            <div className="grid size-11 shrink-0 place-items-center rounded-full bg-primary-300/20 text-sm font-extrabold text-primary-300">
               HS
             </div>
 
